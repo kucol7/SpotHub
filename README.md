@@ -11,5 +11,6 @@ Spothub to strona tworzona do oglądania, oceniania i komentowania filmów wypro
 
 - **Rysiu** -> 5.00zł
 - **Daniel** -> 6.70zł
-
-Łącznie: 11.70zł/100zł
+- **Jakub** -> 4.00zł
+ 
+Łącznie: 15.70zł/100zł

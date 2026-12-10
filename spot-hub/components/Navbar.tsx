@@ -4,7 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { CircleUserRound, Search } from "lucide-react";
+import {
+  CircleUserRound,
+  FileText,
+  Film,
+  Gamepad2,
+  Info,
+  Menu,
+  Search,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import { createClient } from "../lib/supabase/client";
 import { navLinks } from "../lib/categories"; 
 
@@ -16,16 +26,41 @@ export default function Navbar() {
   const [loading, setLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const [navOpen, setNavOpen] = useState(false);
+  const navMenuRef = useRef<HTMLDivElement>(null);
+  const navButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+
+      if (menuRef.current && !menuRef.current.contains(target)) {
         setMenuOpen(false);
+      }
+
+      if (
+        navMenuRef.current &&
+        !navMenuRef.current.contains(target) &&
+        navButtonRef.current &&
+        !navButtonRef.current.contains(target)
+      ) {
+        setNavOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        setNavOpen(false);
       }
     }
 
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   async function handleLogout() {
@@ -73,9 +108,7 @@ export default function Navbar() {
 
           profileUsername = profile?.username ?? null;
           profileAvatarUrl = profile?.avatar_url ?? null;
-        } catch {
-          // Tabela "profiles" może jeszcze nie istnieć — ignorujemy.
-        }
+        } catch {}
 
         if (mounted) {
           setUsername(
@@ -101,6 +134,17 @@ export default function Navbar() {
   return (
     <nav className="sticky top-0 z-50 flex items-center justify-between border-b border-white/5 bg-neutral-950/80 px-6 py-4 backdrop-blur-md md:px-12">
       <div className="flex min-w-0 items-center gap-4">
+        <button
+          type="button"
+          ref={navButtonRef}
+          aria-label="Menu nawigacyjne"
+          aria-haspopup="true"
+          aria-expanded={navOpen}
+          onClick={() => setNavOpen((prev) => !prev)}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-white"
+        >
+          {navOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+        </button>
         <Link href="/" className="flex shrink-0 items-center">
           <Image
             src="/logo.png"
@@ -190,6 +234,55 @@ export default function Navbar() {
           </>
         )}
       </div>
+
+      {navOpen && (
+        <div
+          ref={navMenuRef}
+          className="absolute left-0 top-full z-50 w-72 rounded-md border border-zinc-800 bg-neutral-900 py-2 shadow-xl"
+        >
+          <Link
+            href="/wszystkie-filmy"
+            onClick={() => setNavOpen(false)}
+            className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-200 transition-colors hover:bg-neutral-800 hover:text-white"
+          >
+            <Film className="h-4 w-4 shrink-0 text-purple-400" />
+            Wszystkie filmy
+          </Link>
+
+          <div className="my-1 border-t border-zinc-800/80" />
+
+          <div className="flex cursor-default items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-500">
+            <Gamepad2 className="h-4 w-4 shrink-0" />
+            Gry
+            <span className="ml-auto rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+              Wkrótce
+            </span>
+          </div>
+
+          <div className="flex cursor-default items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-500">
+            <Info className="h-4 w-4 shrink-0" />
+            O nas
+          </div>
+
+          <Link
+            href="/regulamin"
+            onClick={() => setNavOpen(false)}
+            className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-200 transition-colors hover:bg-neutral-800 hover:text-white"
+          >
+            <FileText className="h-4 w-4 shrink-0 text-purple-400" />
+            Regulamin serwisu
+          </Link>
+
+          <Link
+            href="/polityka-prywatnosci"
+            onClick={() => setNavOpen(false)}
+            className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-200 transition-colors hover:bg-neutral-800 hover:text-white"
+          >
+            <ShieldCheck className="h-4 w-4 shrink-0 text-purple-400" />
+            Polityka prywatności
+          </Link>
+        </div>
+      )}
     </nav>
   );
 }

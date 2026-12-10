@@ -286,6 +286,35 @@ export function RegisterForm() {
               </div>
             )}
 
+            <label className="flex cursor-pointer items-start gap-3 text-sm text-neutral-400">
+              <input
+                type="checkbox"
+                required
+                className="mt-0.5 h-4 w-4 shrink-0 accent-purple-600"
+              />
+              <span className="leading-relaxed">
+                Akceptuję{" "}
+                <Link
+                  href="/regulamin"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-purple-400 transition hover:text-purple-300"
+                >
+                  Regulamin serwisu
+                </Link>{" "}
+                oraz zapoznałem się z{" "}
+                <Link
+                  href="/polityka-prywatnosci"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-purple-400 transition hover:text-purple-300"
+                >
+                  Polityką prywatności
+                </Link>
+                .
+              </span>
+            </label>
+
             <button
               type="submit"
               disabled={loading}

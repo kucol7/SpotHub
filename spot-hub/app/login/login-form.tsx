@@ -51,6 +51,11 @@ export function LoginForm({ next, initialError }: LoginFormProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
   const [redirectTo] = useState(() => safeRedirectPath(next));
+
+  const trimmedIdentifier = identifier.trim();
+  const forgotPasswordHref = trimmedIdentifier.includes("@")
+    ? `/forgot-password?email=${encodeURIComponent(trimmedIdentifier)}`
+    : "/forgot-password";
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -149,12 +154,20 @@ export function LoginForm({ next, initialError }: LoginFormProps) {
             </div>
 
             <div className="space-y-2">
-              <label
-                htmlFor="password"
-                className="text-sm font-medium text-neutral-300"
-              >
-                Hasło
-              </label>
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="password"
+                  className="text-sm font-medium text-neutral-300"
+                >
+                  Hasło
+                </label>
+                <Link
+                  href={forgotPasswordHref}
+                  className="text-xs text-neutral-400 transition-colors hover:text-purple-400"
+                >
+                  Zapomniałeś hasła?
+                </Link>
+              </div>
               <div className="relative">
                 <Lock className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" />
                 <input

@@ -295,7 +295,7 @@ export function RegisterForm() {
               <span className="leading-relaxed">
                 Akceptuję{" "}
                 <Link
-                  href="/regulamin"
+                  href="/terms-of-service"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-medium text-purple-400 transition hover:text-purple-300"
@@ -304,7 +304,7 @@ export function RegisterForm() {
                 </Link>{" "}
                 oraz zapoznałem się z{" "}
                 <Link
-                  href="/polityka-prywatnosci"
+                  href="/privacy-policy"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-medium text-purple-400 transition hover:text-purple-300"

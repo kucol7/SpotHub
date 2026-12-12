@@ -27,7 +27,7 @@ export default function PolitykaPrywatnosciPage() {
 
         <nav className="mb-8 flex flex-wrap gap-3">
           <Link
-            href="/regulamin"
+            href="/terms-of-service"
             className="rounded-lg border border-zinc-800 px-4 py-2 text-sm font-medium text-neutral-300 transition hover:bg-neutral-900 hover:text-white"
           >
             Regulamin serwisu

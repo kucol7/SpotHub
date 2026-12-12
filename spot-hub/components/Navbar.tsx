@@ -241,7 +241,7 @@ export default function Navbar() {
           className="absolute left-0 top-full z-50 w-72 rounded-md border border-zinc-800 bg-neutral-900 py-2 shadow-xl"
         >
           <Link
-            href="/wszystkie-filmy"
+            href="/all"
             onClick={() => setNavOpen(false)}
             className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-200 transition-colors hover:bg-neutral-800 hover:text-white"
           >
@@ -265,7 +265,7 @@ export default function Navbar() {
           </div>
 
           <Link
-            href="/regulamin"
+            href="/terms-of-service"
             onClick={() => setNavOpen(false)}
             className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-200 transition-colors hover:bg-neutral-800 hover:text-white"
           >
@@ -274,7 +274,7 @@ export default function Navbar() {
           </Link>
 
           <Link
-            href="/polityka-prywatnosci"
+            href="/privacy-policy"
             onClick={() => setNavOpen(false)}
             className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-200 transition-colors hover:bg-neutral-800 hover:text-white"
           >

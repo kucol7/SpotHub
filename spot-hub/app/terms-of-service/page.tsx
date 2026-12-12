@@ -30,7 +30,7 @@ export default function RegulaminPage() {
             Regulamin serwisu
           </span>
           <Link
-            href="/polityka-prywatnosci"
+            href="/privacy-policy"
             className="rounded-lg border border-zinc-800 px-4 py-2 text-sm font-medium text-neutral-300 transition hover:bg-neutral-900 hover:text-white"
           >
             Polityka prywatności

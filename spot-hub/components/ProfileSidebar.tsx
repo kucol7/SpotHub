@@ -40,14 +40,14 @@ const sections: SidebarSection[] = [
     items: [
       { label: "Mój Katalog", href: "/profile/catalog", icon: Clapperboard },
       { label: "Do obejrzenia", href: "/profile/watchlist", icon: Clock },
-      { label: "Moje recenzje", icon: Star },
+      { label: "Moje recenzje", href: "/profile/reviews", icon: Star },
     ],
   },
   {
     title: "Inne",
     items: [
       { label: "Bezpieczeństwo", href: "/profile/security", icon: Shield },
-      { label: "Ustawienia", icon: Settings },
+      { label: "Ustawienia", href: "/profile/settings", icon: Settings },
       { label: "Wyloguj", icon: LogOut, logout: true },
     ],
   },

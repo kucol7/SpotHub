@@ -37,6 +37,9 @@ export default function ReviewsSection({
   const [sort, setSort] = useState<SortMode>("newest");
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const [highlightedReviewId, setHighlightedReviewId] = useState<string | null>(
+    null,
+  );
   const { openReview, editReview } = useReviews();
 
   useEffect(() => {
@@ -49,6 +52,39 @@ export default function ReviewsSection({
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const reviewId = params.get("reviewId");
+    if (!reviewId) {
+      return;
+    }
+
+    const showTimer = window.setTimeout(() => {
+      setHighlightedReviewId(reviewId);
+    }, 300);
+
+    return () => window.clearTimeout(showTimer);
+  }, []);
+
+  useEffect(() => {
+    if (!highlightedReviewId) {
+      return;
+    }
+
+    const target = document.getElementById(`review-${highlightedReviewId}`);
+    if (!target) {
+      return;
+    }
+
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+
+    const clearTimer = window.setTimeout(() => {
+      setHighlightedReviewId(null);
+    }, 3000);
+
+    return () => window.clearTimeout(clearTimer);
+  }, [highlightedReviewId]);
 
   const sorted = [...reviews].sort((a, b) => {
     if (sort === "rating") {
@@ -164,7 +200,15 @@ export default function ReviewsSection({
             );
 
             return (
-              <article key={review.id} className="w-full min-w-0">
+              <article
+                key={review.id}
+                id={`review-${review.id}`}
+                className={`w-full min-w-0 rounded-xl transition-all duration-700 ${
+                  highlightedReviewId === review.id
+                    ? "ring-2 ring-purple-500 bg-purple-950/25"
+                    : ""
+                }`}
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-2.5">
                     {authorHref ? (

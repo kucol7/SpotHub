@@ -7,7 +7,6 @@ import WatchlistButton from "../../../components/WatchlistButton";
 import { createClient } from "../../../lib/supabase/server";
 import { getSeriesBySlug } from "../../../lib/series";
 
-// Strona pobiera dane z Supabase, więc nie może być prerenderowana.
 export const instant = false;
 
 type ReviewRatingRow = {
@@ -61,21 +60,23 @@ export default async function CategoryPage({
 
   const supabase = await createClient();
 
-  // Wszystkie odcinki danego serialu wraz z ocenami (do wyliczenia średniej).
-  const { data, error } = await supabase
+  const isStandalone = slug === "inne";
+  const query = supabase
     .from("videos")
     .select("id, season, episode, title, description, thumbnail_url, views_count, reviews(rating)")
-    .ilike("series_name", series.seriesName)
     .order("season", { ascending: true })
     .order("episode", { ascending: true });
+
+  const { data, error } = await (isStandalone
+    ? query.is("series_name", null).order("created_at", { ascending: false })
+    : query.ilike("series_name", series.seriesName));
 
   const videos: VideoRow[] =
     !error && Array.isArray(data) ? (data as VideoRow[]) : [];
 
-  // Dynamiczne grupowanie odcinków po numerze sezonu.
   const seasons = new Map<number | null, VideoRow[]>();
   for (const video of videos) {
-    const key = video.season ?? null;
+    const key = isStandalone ? null : video.season;
     const bucket = seasons.get(key);
     if (bucket) {
       bucket.push(video);
@@ -102,11 +103,12 @@ export default async function CategoryPage({
           <div className="flex flex-col items-center justify-center rounded-2xl border border-neutral-800 bg-neutral-900/50 px-6 py-20 text-center">
             <Film className="h-12 w-12 text-neutral-600" />
             <h2 className="mt-6 text-xl font-semibold text-white">
-              Brak dostępnych odcinków
+              {isStandalone ? "Brak dostępnych filmów" : "Brak dostępnych odcinków"}
             </h2>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-neutral-400">
-              Odcinki dla tej kategorii pojawią się wkrótce. Zajrzyj tu ponownie
-              później.
+              {isStandalone
+                ? "Nie ma tu jeszcze filmów spoza seriali. Zajrzyj ponownie później."
+                : "Odcinki dla tej kategorii pojawią się wkrótce. Zajrzyj tu ponownie później."}
             </p>
           </div>
         ) : (
@@ -126,7 +128,7 @@ export default async function CategoryPage({
                   const rating = averageRating(video.reviews);
                   const views =
                     typeof video.views_count === "number" ? video.views_count : 0;
-                  const label = formatEpisodeLabel(video.season, video.episode);
+                  const label = formatEpisodeLabel(seasonNumber, video.episode);
                   const title = video.title ?? "Bez tytułu";
                   const description = video.description ?? "";
 
@@ -139,7 +141,6 @@ export default async function CategoryPage({
                       <div className="w-full shrink-0 md:w-80">
                         <div className="aspect-video overflow-hidden rounded-lg border border-neutral-800 bg-neutral-900">
                           {video.thumbnail_url ? (
-                            // eslint-disable-next-line @next/next/no-img-element
                             <img
                               src={video.thumbnail_url}
                               alt={title}

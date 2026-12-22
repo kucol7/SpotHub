@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  outputFileTracingIncludes: {
+    "/api/spotle": ["./data/polish-5-letter-words.txt"],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

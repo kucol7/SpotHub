@@ -1,0 +1,14 @@
+.strip {
+  width: min(78vw, clamp(222px, calc((100dvh - 400px) * .83), 334px));
+  position: relative;
+}
+
+.pop { animation: pop .15s ease-out; }
+
+@keyframes pop {
+  50% { transform: scale(1.11); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop { animation: none; }
+}

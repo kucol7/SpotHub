@@ -9,6 +9,7 @@ import {
   FileText,
   Film,
   Gamepad2,
+  Grid3X3,
   Info,
   Menu,
   Search,
@@ -187,7 +188,10 @@ export default function Navbar() {
               className="flex items-center gap-2 rounded-full text-sm font-medium text-neutral-300 transition hover:text-white"
             >
               {avatarUrl ? (
-                <img
+                <Image
+                  unoptimized
+                  width={24}
+                  height={24}
                   src={avatarUrl}
                   alt={`Zdjęcie profilowe użytkownika ${username}`}
                   className="h-6 w-6 shrink-0 rounded-full border border-neutral-700 object-cover"
@@ -251,13 +255,19 @@ export default function Navbar() {
 
           <div className="my-1 border-t border-zinc-800/80" />
 
-          <div className="flex cursor-default items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-500">
+          <h2 className="px-4 py-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Gry</h2>
+          <Link href="/games/spotle" onClick={() => setNavOpen(false)} className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-200 hover:bg-neutral-800 hover:text-white">
+            <Grid3X3 className="size-4 text-purple-400" />
+            Spotle
+          </Link>
+          <button disabled className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-500">
             <Gamepad2 className="h-4 w-4 shrink-0" />
-            Gry
+            Snake
             <span className="ml-auto rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
               Wkrótce
             </span>
-          </div>
+          </button>
+          <div className="my-1 border-t border-zinc-800/80" />
 
           <div className="flex cursor-default items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-500">
             <Info className="h-4 w-4 shrink-0" />

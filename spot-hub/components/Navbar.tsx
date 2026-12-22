@@ -12,12 +12,12 @@ import {
   Grid3X3,
   Info,
   Menu,
-  Search,
   ShieldCheck,
   X,
 } from "lucide-react";
 import { createClient } from "../lib/supabase/client";
-import { navLinks } from "../lib/categories"; 
+import { navLinks } from "../lib/categories";
+import NavbarSearch from "./NavbarSearch";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -133,8 +133,8 @@ export default function Navbar() {
   }, []);
 
   return (
-    <nav className="sticky top-0 z-50 flex items-center justify-between border-b border-white/5 bg-neutral-950/80 px-6 py-4 backdrop-blur-md md:px-12">
-      <div className="flex min-w-0 items-center gap-4">
+    <nav className="sticky top-0 z-50 flex items-center justify-between border-b border-white/5 bg-neutral-950/80 px-3 py-4 backdrop-blur-md sm:px-6 md:px-12">
+      <div className="flex min-w-0 items-center gap-1 sm:gap-4">
         <button
           type="button"
           ref={navButtonRef}
@@ -146,7 +146,7 @@ export default function Navbar() {
         >
           {navOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
-        <Link href="/" className="flex shrink-0 items-center">
+        <Link href="/" className="flex min-w-0 items-center sm:shrink-0">
           <Image
             src="/logo.png"
             alt="SPOT HUB"
@@ -156,7 +156,7 @@ export default function Navbar() {
             priority
           />
         </Link>
-        <div className="hidden items-center text-sm font-medium md:flex">
+        <div className="hidden items-center text-sm font-medium xl:flex">
           {navLinks.map((link) => {
             const isActive = pathname === link.href;
             return (
@@ -175,8 +175,8 @@ export default function Navbar() {
           })}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-5">
-        <Search className="h-5 w-5 cursor-pointer text-neutral-400 transition hover:text-white" />
+      <div className="flex shrink-0 items-center gap-3 sm:gap-5">
+        <NavbarSearch />
         {loading ? null : username ? (
           <div className="relative" ref={menuRef}>
             <button
@@ -199,7 +199,7 @@ export default function Navbar() {
               ) : (
                 <CircleUserRound className="h-6 w-6" />
               )}
-              <span className="max-w-[140px] truncate">{username}</span>
+              <span className="hidden max-w-[140px] truncate sm:block">{username}</span>
             </button>
 
             {menuOpen && (

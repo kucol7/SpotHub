@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, Loader2, Pencil, Play, Plus, X } from "lucide-react";
+import { Eye, Loader2, Pencil, Plus, X } from "lucide-react";
+import VideoThumbnail from "./VideoThumbnail";
 import StarRating from "./StarRating";
 import { createClient } from "../lib/supabase/client";
 
@@ -262,30 +263,19 @@ export default function FavoritesSection({
             const views = toViews(favorite.video.viewsCount);
 
             return (
-              <div key={position} className="group">
-                <div className="relative aspect-video overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900">
-                  {favorite.video.thumbnailUrl ? (
-                    <img
-                      src={favorite.video.thumbnailUrl}
-                      alt={title}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-purple-900/20 to-neutral-800">
-                      <Play className="h-12 w-12 text-purple-500 opacity-50" />
-                    </div>
-                  )}
-
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/75 opacity-0 transition-opacity group-hover:opacity-100">
-                    <button
-                      type="button"
-                      onClick={() => openEdit(position)}
-                      className="flex items-center gap-2 rounded-full bg-purple-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-purple-700"
-                    >
-                      <Pencil className="h-4 w-4" />
-                      Edytuj
-                    </button>
-                  </div>
+              <div key={position}>
+                <div className="relative">
+                  <Link href={`/watch/${favorite.video.id}`} className="group block">
+                    <VideoThumbnail src={favorite.video.thumbnailUrl} alt={title} className="rounded-xl border border-neutral-800" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => openEdit(position)}
+                    className="absolute right-2 top-2 z-10 flex items-center gap-2 rounded-full bg-purple-600 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-purple-700"
+                  >
+                    <Pencil className="h-4 w-4" />
+                    Edytuj
+                  </button>
                 </div>
 
                 <p className="mt-3 font-bold text-white">
@@ -377,19 +367,7 @@ export default function FavoritesSection({
                             {video.seriesName ?? "Film"}
                           </p>
 
-                          <div className="aspect-video overflow-hidden rounded-lg border border-neutral-800 bg-neutral-900">
-                            {video.thumbnailUrl ? (
-                              <img
-                                src={video.thumbnailUrl}
-                                alt={title}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-purple-900/20 to-neutral-800">
-                                <Play className="h-10 w-10 text-purple-500 opacity-50" />
-                              </div>
-                            )}
-                          </div>
+                          <VideoThumbnail src={video.thumbnailUrl} alt={title} showPlayOnHover={false} />
 
                           <p className="mt-2 text-sm font-bold text-white">
                             {label ? `${label} - ${title}` : title}
@@ -397,7 +375,7 @@ export default function FavoritesSection({
                         </button>
 
                         {added && (
-                          <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/70">
+                          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-black/70">
                             <button
                               type="button"
                               onClick={() => handleRemoveFavorite(video.id)}

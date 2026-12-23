@@ -3,10 +3,11 @@ import { categories } from "./categories";
 export type WatchVideo = {
   id: string;
   seriesTitle: string;
-  episodeLabel: string; // np. "S1E2"
-  episodeTitle: string; // np. "Chlanie na Polanie"
+  episodeLabel: string;
+  episodeTitle: string;
+  thumbnailUrl: string | null;
   description: string;
-  rating: number; // 0..5, wartość ułamkowa
+  rating: number;
   views: string;
 };
 
@@ -16,9 +17,9 @@ export type WatchReview = {
   nickname: string;
   username: string;
   avatarUrl: string | null;
-  rating: number; // 0..5
+  rating: number;
   content: string;
-  createdAt: string; // ISO
+  createdAt: string;
   likeCount: number;
   isLiked: boolean;
 };
@@ -95,6 +96,7 @@ export function getMockVideo(id: string): WatchVideo | null {
 
         return {
           id: video.id,
+          thumbnailUrl: null,
           seriesTitle: category.title,
           episodeLabel: normalizeEpisodeLabel(video.title, seasonIndex, episodeIndex),
           episodeTitle:
@@ -182,6 +184,7 @@ export function coerceVideoRow(row: unknown, fallbackId: string): WatchVideo | n
     seriesTitle,
     episodeLabel,
     episodeTitle,
+    thumbnailUrl: readString(record, ["thumbnail_url"]),
     description,
     rating,
     views,

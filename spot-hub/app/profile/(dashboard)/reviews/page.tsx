@@ -9,6 +9,7 @@ export const instant = false;
 type MyReviewVideoRow = {
   id: string;
   title: string | null;
+  thumbnail_url: string | null;
 };
 
 type MyReviewLikeRow = {
@@ -48,7 +49,7 @@ export default async function ReviewsPage() {
     const { data, error } = await supabase
       .from("reviews")
       .select(
-        "id, rating, content, created_at, video_id, videos(id, title), review_likes(user_id)",
+        "id, rating, content, created_at, video_id, videos(id, title, thumbnail_url), review_likes(user_id)",
       )
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });

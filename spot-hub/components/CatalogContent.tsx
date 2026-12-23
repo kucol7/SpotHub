@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import VideoThumbnail from "./VideoThumbnail";
 import {
   ArrowDownUp,
   Check,
@@ -9,7 +10,6 @@ import {
   Film,
   Loader2,
   MoreHorizontal,
-  Play,
   Trash2,
 } from "lucide-react";
 import StarRating from "./StarRating";
@@ -236,7 +236,7 @@ export default function CatalogContent({
           const views = toViews(item.viewsCount);
 
           return (
-            <div key={item.id} className="group">
+            <div key={item.id}>
               <div className="flex items-center justify-between">
                 <span className="text-xs text-neutral-400">
                   {formatDate(item.watchedAt)}
@@ -284,21 +284,8 @@ export default function CatalogContent({
                 {item.seriesName ?? "Film"}
               </p>
 
-              <Link href={`/watch/${item.id}`} className="mt-3 block">
-                <div className="aspect-video overflow-hidden rounded-lg border border-neutral-800 bg-neutral-900">
-                  {item.thumbnailUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={item.thumbnailUrl}
-                      alt={title}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-purple-900/20 to-neutral-800">
-                      <Play className="h-12 w-12 text-purple-500 opacity-50" />
-                    </div>
-                  )}
-                </div>
+              <Link href={`/watch/${item.id}`} className="group mt-3 block">
+                <VideoThumbnail src={item.thumbnailUrl} alt={title} />
               </Link>
 
               <Link

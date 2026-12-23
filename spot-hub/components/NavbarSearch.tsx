@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
+import VideoThumbnail from "./VideoThumbnail";
 import { useRouter } from "next/navigation";
-import { Film, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { resultLabel } from "@/lib/search";
 import { useSearchIndex } from "./useSearchIndex";
 
@@ -109,10 +109,8 @@ function SearchPopup({ close }: { close: () => void }) {
           const label = resultLabel(item);
           return (
           <Link key={item.href} id={`quick-${i}`} href={item.href} role="option" aria-selected={active === i}
-            onClick={close} className="flex items-center gap-3 rounded-lg p-2 hover:bg-neutral-800 aria-selected:bg-[#cb6ce6]/15 aria-selected:text-[#cb6ce6]">
-            <span className="flex h-12 w-20 shrink-0 items-center justify-center overflow-hidden rounded bg-neutral-800">
-              {item.video.thumbnail_url ? <Image unoptimized width={80} height={48} src={item.video.thumbnail_url} alt="" className="size-full object-cover" /> : <Film />}
-            </span>
+            onClick={close} className="group flex items-center gap-3 rounded-lg p-2 hover:bg-neutral-800 aria-selected:bg-[#cb6ce6]/15 aria-selected:text-[#cb6ce6]">
+            <VideoThumbnail src={item.video.thumbnail_url} alt={item.title} size="sm" className="w-20 shrink-0 rounded" />
             <span className="min-w-0 text-sm font-semibold">
               <span className="block truncate">{item.title}</span>
               {label && <span className="block truncate text-xs font-normal text-neutral-400">{label}</span>}

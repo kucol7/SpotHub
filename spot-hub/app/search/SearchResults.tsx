@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
+import VideoThumbnail from "@/components/VideoThumbnail";
 import { useSearchParams } from "next/navigation";
-import { Eye, Play, Search, X } from "lucide-react";
+import { Eye, Search, X } from "lucide-react";
 import { useSearchIndex } from "@/components/useSearchIndex";
 import StarRating from "@/components/StarRating";
 import WatchlistButton from "@/components/WatchlistButton";
@@ -73,12 +73,12 @@ function Matches({ query }: { query: string }) {
       const ids = results.flatMap(item => item.type === "video" ? [item.video.id] : []);
       const supabase = createClient();
       for (let i = 0; i < ids.length && !controller.signal.aborted; i += 100) {
-        const { data } = await supabase.from("videos").select("id, reviews(rating)")
+        const { data } = await supabase.from("videos").select("id, thumbnail_url, reviews(rating)")
           .in("id", ids.slice(i, i + 100)).abortSignal(controller.signal);
         if (!data || controller.signal.aborted) return;
         setRatings(previous => {
           const next = new Map(previous);
-          const rows: { id: string; reviews: { rating: number | null }[] }[] = data;
+          const rows: { id: string; thumbnail_url: string | null; reviews: { rating: number | null }[] }[] = data;
           for (const { id, reviews } of rows) {
             const total = reviews.reduce((sum, review) => sum + (review.rating ?? 0), 0);
             next.set(id, total / (reviews.length || 1));
@@ -111,15 +111,7 @@ function ResultCard({ item, rating }: { item: SearchResult; rating?: number }) {
   return (
     <Link href={item.href} className="group flex flex-col gap-6 rounded-xl border border-transparent p-4 transition-all duration-300 hover:border-white/5 hover:bg-neutral-900/50 md:flex-row">
       <div className="w-full shrink-0 md:w-80">
-        <div className="relative aspect-video overflow-hidden rounded-lg border border-neutral-800 bg-neutral-900">
-          {video.thumbnail_url ? (
-            <Image unoptimized fill src={video.thumbnail_url} alt={cardTitle} className="object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-purple-900/20 to-neutral-800">
-              <Play className="h-16 w-16 text-purple-500 opacity-50" />
-            </div>
-          )}
-        </div>
+        <VideoThumbnail src={video.thumbnail_url} alt={cardTitle} />
         <div className="mt-1 flex items-center gap-4 text-xs text-neutral-400">
           {item.type === "series" ? <span className="text-[#cb6ce6]">{label}</span> : (
             <>

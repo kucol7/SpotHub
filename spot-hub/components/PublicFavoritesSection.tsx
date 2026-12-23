@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Eye, Play } from "lucide-react";
+import VideoThumbnail from "@/components/VideoThumbnail";
+import { Eye } from "lucide-react";
 import StarRating from "./StarRating";
 import type { FavoriteItem } from "./FavoritesSection";
 
@@ -43,19 +44,7 @@ export default function PublicFavoritesSection({
 
             return (
               <Link key={position} href={`/watch/${video.id}`} className="group">
-                <div className="relative aspect-video overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900">
-                  {video.thumbnailUrl ? (
-                    <img
-                      src={video.thumbnailUrl}
-                      alt={title}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-purple-900/20 to-neutral-800">
-                      <Play className="h-12 w-12 text-purple-500 opacity-50" />
-                    </div>
-                  )}
-                </div>
+                <VideoThumbnail src={video.thumbnailUrl} alt={title} className="rounded-xl border border-neutral-800" />
 
                 <p className="mt-3 font-bold text-white transition-colors group-hover:text-purple-400">
                   {label ? `${label} - ${title}` : title}

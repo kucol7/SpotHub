@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Eye, Star, Play } from "lucide-react";
 import { createClient } from "../lib/supabase/client";
 import Navbar from "./Navbar";
+import VideoThumbnail from "./VideoThumbnail";
 import WatchlistButton from "./WatchlistButton";
 
 type ReviewRatingRow = {
@@ -67,7 +68,6 @@ export default function SpotHubHome() {
     async function loadHome() {
       const supabase = createClient();
 
-      // 1. Wyróżniony film (is_latest = true).
       const { data: latest } = await supabase
         .from("videos")
         .select(
@@ -79,7 +79,6 @@ export default function SpotHubHome() {
 
       let heroVideo = latest as VideoRow | null;
 
-      // 2. Fallback: najnowszy rekord posortowany po created_at.
       if (!heroVideo) {
         const { data: recent } = await supabase
           .from("videos")
@@ -93,7 +92,6 @@ export default function SpotHubHome() {
         heroVideo = (recent as VideoRow) ?? null;
       }
 
-      // 3. Cztery najpopularniejsze filmy.
       const { data: popularRows } = await supabase
         .from("videos")
         .select(
@@ -133,30 +131,24 @@ export default function SpotHubHome() {
 
       <Navbar />
 
-      {/* Hero Section */}
-
       <main className="mx-auto max-w-7xl px-6 py-4 md:px-12">
-        <section className="grid items-center gap-8 md:grid-cols-2">
-          <div className="aspect-video overflow-hidden rounded-xl bg-neutral-900 shadow-2xl">
-            {hero?.thumbnail_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={hero.thumbnail_url}
-                alt={title}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="h-full w-full bg-gradient-to-br from-purple-900/20 to-neutral-800 flex items-center justify-center border border-neutral-800">
-                <Play className="h-16 w-16 text-purple-500 opacity-50" />
-              </div>
-            )}
+        <section className="relative isolate flex min-h-96 items-end overflow-hidden rounded-xl shadow-2xl md:min-h-[28rem]">
+          <div className="absolute inset-0 -z-10">
+            <VideoThumbnail
+              src={hero?.thumbnail_url ?? null}
+              alt={title || "Najnowszy odcinek"}
+              loading="eager"
+              showPlayOnHover={false}
+              className="h-full w-full"
+            />
+            <div className="absolute inset-0 bg-linear-to-t from-black via-black/75 to-black/20 md:bg-linear-to-r md:via-black/70 md:to-transparent" />
           </div>
-          <div className="space-y-4">
+          <div className="space-y-4 p-6 md:max-w-2xl md:p-12">
             <span className="inline-block rounded-full bg-purple-500/10 px-3 py-1 text-xs font-bold uppercase tracking-widest text-purple-500">
               Najnowszy odcinek
             </span>
             <h2 className="text-4xl font-bold md:text-5xl">{title}</h2>
-            <p className="max-w-md text-neutral-400">{description}</p>
+            <p className="max-w-md text-neutral-200">{description}</p>
             <div className="flex items-center gap-6 text-sm font-medium text-neutral-300">
               <div className="flex items-center gap-2">
                 <Eye className="h-4 w-4 text-purple-500" /> {views}
@@ -174,7 +166,6 @@ export default function SpotHubHome() {
           </div>
         </section>
 
-        {/* Popular Section */}
         <section className="mt-8">
           <h3 className="mb-6 text-xl font-bold">Popularne filmy</h3>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -184,18 +175,7 @@ export default function SpotHubHome() {
                 href={`/watch/${video.id}`}
                 className="group cursor-pointer"
               >
-                <div className="aspect-video overflow-hidden rounded-xl bg-neutral-900 transition-transform duration-300 group-hover:scale-105">
-                  {video.thumbnail_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={video.thumbnail_url}
-                      alt={formatCardTitle(video)}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="h-full w-full bg-gradient-to-tr from-neutral-900 to-neutral-800 border border-neutral-800" />
-                  )}
-                </div>
+                <VideoThumbnail src={video.thumbnail_url} alt={formatCardTitle(video)} className="rounded-xl" />
                 <div className="mt-3">
                   <h4 className="font-bold transition group-hover:text-purple-400">
                     {formatCardTitle(video)}

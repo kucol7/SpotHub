@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowDownUp, Bookmark, Check, Eye, Play } from "lucide-react";
+import VideoThumbnail from "@/components/VideoThumbnail";
+import { ArrowDownUp, Bookmark, Check, Eye } from "lucide-react";
 import StarRating from "./StarRating";
 import WatchlistButton from "./WatchlistButton";
 
@@ -152,20 +153,7 @@ export default function WatchlistContent({
                 className="group flex flex-col gap-6 rounded-xl border border-transparent p-4 transition-all duration-300 hover:border-white/5 hover:bg-neutral-900/50 md:flex-row"
               >
                 <div className="w-full shrink-0 md:w-80">
-                  <div className="aspect-video overflow-hidden rounded-lg border border-neutral-800 bg-neutral-900">
-                    {item.thumbnail_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={item.thumbnail_url}
-                        alt={title}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-purple-900/20 to-neutral-800">
-                        <Play className="h-16 w-16 text-purple-500 opacity-50" />
-                      </div>
-                    )}
-                  </div>
+                  <VideoThumbnail src={item.thumbnail_url} alt={title} />
 
                   <div className="mt-1 flex items-center gap-4 text-xs text-neutral-400">
                     <span className="flex items-center gap-1.5">

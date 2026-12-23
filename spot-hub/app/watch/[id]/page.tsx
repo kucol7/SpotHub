@@ -1,6 +1,7 @@
 import Link from "next/link";
+import VideoThumbnail from "@/components/VideoThumbnail";
 import { notFound } from "next/navigation";
-import { Eye, Play } from "lucide-react";
+import { Eye } from "lucide-react";
 import Navbar from "../../../components/Navbar";
 import ReviewsSection from "../../../components/ReviewsSection";
 import StarRating from "../../../components/StarRating";
@@ -139,19 +140,7 @@ function renderCard(video: CardVideo, includeSeries: boolean) {
   return (
     <>
       <Link href={`/watch/${video.id}`} className="group block">
-        <div className="mt-3 aspect-video overflow-hidden rounded-lg bg-neutral-900">
-          {video.thumbnailUrl ? (
-            <img
-              src={video.thumbnailUrl}
-              alt={title}
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center border border-neutral-800 transition-colors group-hover:border-neutral-700">
-              <Play className="h-10 w-10 text-purple-500 opacity-50" />
-            </div>
-          )}
-        </div>
+        <VideoThumbnail src={video.thumbnailUrl} alt={title} className="mt-3 rounded-lg" />
       </Link>
 
       <Link
@@ -376,12 +365,7 @@ export default async function WatchPage({ params }: WatchPageProps) {
           <div className="lg:col-span-2">
             <h1 className="text-xl text-neutral-300">{video.seriesTitle}</h1>
 
-            {}
-            <div className="mt-3 aspect-video overflow-hidden rounded-lg bg-neutral-900">
-              <div className="flex h-full w-full items-center justify-center border border-neutral-800">
-                <Play className="h-16 w-16 text-purple-500 opacity-50" />
-              </div>
-            </div>
+            <VideoThumbnail src={video.thumbnailUrl} alt={video.episodeTitle || video.episodeLabel} showPlayOnHover={false} className="mt-3 rounded-lg" />
 
             {}
             <div className="mt-4 flex flex-wrap items-start justify-between gap-4">

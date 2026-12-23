@@ -177,13 +177,13 @@ export default function Game({ initial }: { initial: State }) {
       <div role="alert" aria-atomic="true" className="-my-3 flex min-h-9 w-full max-w-[410px] items-center justify-center text-center">
         {toast && <span className="rounded-lg border border-amber-400/50 bg-amber-950 px-3 py-1.5 text-sm font-semibold text-amber-100">{toast.message}</span>}
       </div>
-      <div className={`${styles.strip} grid gap-1.5`} aria-label="Plansza">
+      <div className="grid w-full max-w-[clamp(240px,83dvh_-_332px,334px)] shrink-0 grid-cols-1 gap-1.5" aria-label="Plansza">
         {Array.from({ length: 6 }, (_,i) => {
           const current = i === row && !finished;
           const flipping = current && !!reveal;
           const jumping = bounce && i === row - 1;
           const word = game.guesses[i] ?? (current ? draft : "");
-          return <div key={i} ref={flipping || jumping ? animatedRow : current ? draftRow : null} className="grid grid-cols-5 gap-1.5">
+          return <div key={i} ref={flipping || jumping ? animatedRow : current ? draftRow : null} className="grid w-full grid-cols-5 gap-1.5">
             {Array.from({ length: 5 }, (_,j) => {
               const mark = (reveal ?? game).evaluations[i]?.[j];
               const letter = word[j];
@@ -192,7 +192,7 @@ export default function Game({ initial }: { initial: State }) {
               const animation = !mark && letter ? styles.pop : "";
               return <div key={j} role="img"
                 aria-label={`${letter || "Puste"} ${mark && !flipping ? { correct: "trafienie", present: "inne miejsce", absent: "brak" }[mark] : ""}`}
-                className={`grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold sm:text-3xl ${tone} ${animation}`}>{letter}</div>;
+                className={`grid aspect-square w-full min-w-0 place-items-center rounded-lg border-2 text-2xl font-extrabold sm:text-3xl ${tone} ${animation}`}>{letter}</div>;
             })}
           </div>;
         })}

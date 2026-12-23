@@ -1,0 +1,247 @@
+"use client";
+
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, HelpCircle, Pause, Play } from "lucide-react";
+import { getTickIntervalMs, POINTS_PER_APPLE } from "@/lib/pytong/config";
+import { createGame, enqueue, step, type Dir, type State, type Turn } from "@/lib/pytong/engine";
+import { skins } from "@/lib/pytong/skins";
+import { Modal, Sidebar, type Panel, type Stats } from "./Panels";
+import { draw, preload } from "./render";
+
+const storageKey = "spothub_pytong_skin";
+function subscribeSkin(update: () => void) {
+  window.addEventListener("storage", update);
+  return () => window.removeEventListener("storage", update);
+}
+
+function storedSkin() {
+  try {
+    const id = localStorage.getItem(storageKey);
+    return skins.find(s => s.id === id) ?? skins[0];
+  } catch { return skins[0]; }
+}
+
+const preview = { ...createGame(0), snake: [128,127,126,125,124,144,164,184,204,224,244,264,284,285,286,287,288], apple: 134 };
+const mini = { ...createGame(0), size: 5, snake: [2,1,0], apple: 4 };
+const keys = new Map<string, Dir>([
+  ["arrowup", "U"], ["w", "U"], ["arrowdown", "D"], ["s", "D"],
+  ["arrowleft", "L"], ["a", "L"], ["arrowright", "R"], ["d", "R"],
+]);
+const pad = [
+  ["U", ArrowUp, "Góra", "col-start-2"], ["L", ArrowLeft, "Lewo", "col-start-1"],
+  ["D", ArrowDown, "Dół", ""], ["R", ArrowRight, "Prawo", ""],
+] as const;
+type Run = { sessionId: string; state: State; turns: Turn[]; queue: Dir[]; lag: number };
+type Phase = "ready" | "starting" | "playing" | "paused" | "over";
+
+export default function Game({ initial }: { initial: Stats }) {
+  const [stats, setStats] = useState(initial);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [phase, setPhase] = useState<Phase>("ready");
+  const [score, setScore] = useState(0);
+  const [record, setRecord] = useState(false);
+  const [won, setWon] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [retry, setRetry] = useState(false);
+  const savedSkin = useSyncExternalStore(subscribeSkin, storedSkin, () => skins[0]);
+  const [selection, setSkin] = useState<typeof skins[number]>();
+  const skin = selection ?? savedSkin;
+  const run = useRef<Run | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const samples = useRef<(HTMLCanvasElement | null)[]>([]);
+  const swipe = useRef<[number, number] | null>(null);
+  const playing = phase === "playing";
+  const paused = phase === "paused";
+  const skinsLocked = phase === "starting" || playing || paused;
+  const busy = saving || phase === "starting";
+
+  const paint = useEffectEvent((state: State) => {
+    if (canvas.current) draw(canvas.current, state, skin);
+  });
+
+  useLayoutEffect(() => {
+    const board = canvas.current!;
+    function redraw() {
+      const pixels = Math.round(board.clientWidth * window.devicePixelRatio);
+      if (!pixels) return;
+      if (board.width !== pixels) board.width = board.height = pixels;
+      draw(board, run.current?.state ?? preview, skin);
+      samples.current.forEach((sample, i) => { if (sample) draw(sample, mini, skins[i], true); });
+    }
+    const cleanup = preload(redraw);
+    const observer = new ResizeObserver(redraw);
+    observer.observe(board);
+    window.addEventListener("resize", redraw);
+    redraw();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", redraw);
+      cleanup();
+    };
+  }, [skin, phase]);
+
+  async function start() {
+    setSkin(skin);
+    setPhase("starting");
+    setMessage("");
+    setRetry(false);
+    setRecord(false);
+    setScore(0);
+    run.current = null;
+    try {
+      const response = await fetch("/api/games/pytong/start", { method: "POST", signal: AbortSignal.timeout(15000) });
+      const data = await response.json();
+      if (!response.ok) {
+        setMessage(data.error);
+        setPhase("ready");
+        return;
+      }
+      run.current = { sessionId: data.sessionId, state: createGame(data.seed, data.gridSize), turns: [], queue: [], lag: 0 };
+      setPhase(document.hidden || !document.hasFocus() ? "paused" : "playing");
+    } catch {
+      setMessage("Nie udało się rozpocząć gry. Sprawdź połączenie.");
+      setPhase("ready");
+    }
+  }
+
+  const save = useCallback(async (game: Run) => {
+    setSaving(true);
+    setRetry(false);
+    setMessage("Zapisywanie…");
+    try {
+      const response = await fetch("/api/games/pytong/finish", {
+        method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(15000),
+        body: JSON.stringify({ sessionId: game.sessionId, finalTick: game.state.ticks - 1, turns: game.turns }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setMessage(data.error);
+        setRetry(response.status >= 500);
+        return;
+      }
+      setStats(data);
+      setRecord(data.score > stats.personalBest && data.score === data.personalBest);
+      setMessage(data.score ? "Wynik zapisany" : "Gra zakończona bez punktów");
+    } catch {
+      setMessage("Nie udało się potwierdzić zapisu.");
+      setRetry(true);
+    } finally { setSaving(false); }
+  }, [stats.personalBest]);
+
+  useEffect(() => {
+    const game = run.current;
+    if (!playing || !game) return;
+    const { state, turns, queue } = game;
+    let last = performance.now();
+    let frame: number;
+    function animate(now: number) {
+      if (!game) return;
+      game.lag += Math.max(0, now - last);
+      last = now;
+      while (!state.end && game.lag >= getTickIntervalMs(state.apples)) {
+        game.lag -= getTickIntervalMs(state.apples);
+        const dir = queue.shift();
+        if (dir) turns.push({ tick: state.ticks, dir });
+        step(state, dir);
+        setScore(state.apples * POINTS_PER_APPLE);
+      }
+      paint(state);
+      if (state.end) {
+        setPhase("over");
+        setWon(state.end === "win");
+        void save(game);
+      } else frame = requestAnimationFrame(animate);
+    }
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [playing, save]);
+
+  const steer = useCallback((dir: Dir) => {
+    const game = run.current;
+    if (playing && game) enqueue(game.queue, game.state.dir, dir);
+  }, [playing]);
+
+  useEffect(() => {
+    if (panel || (!playing && !paused)) return;
+    function keydown(e: KeyboardEvent) {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+      if (e.target instanceof HTMLElement && e.target.closest("nav,input,textarea,[contenteditable=true]")) return;
+      const key = e.key.toLowerCase();
+      const dir = keys.get(key);
+      if (!dir && key !== " " && key !== "p") return;
+      e.preventDefault();
+      if (e.repeat) return;
+      if (dir) steer(dir);
+      else setPhase(playing ? "paused" : "playing");
+    }
+    function pause() {
+      swipe.current = null;
+      setPhase(current => current === "playing" ? "paused" : current);
+    }
+    window.addEventListener("blur", pause);
+    document.addEventListener("visibilitychange", pause);
+    window.addEventListener("keydown", keydown);
+    return () => {
+      window.removeEventListener("blur", pause);
+      document.removeEventListener("visibilitychange", pause);
+      window.removeEventListener("keydown", keydown);
+    };
+  }, [playing, paused, panel, steer]);
+
+  function open(next: Panel) {
+    if (playing) setPhase("paused");
+    setPanel(next);
+  }
+
+  return <>
+    <Sidebar game={stats} open={open} busy={busy} />
+    <section className="flex min-w-0 flex-1 flex-col items-center justify-center gap-5 px-2 py-5">
+      <header className="flex w-full max-w-[410px] items-center justify-between">
+        <button aria-label="Zasady gry" className="rounded-full p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white" disabled={busy} onClick={() => open("help")}><HelpCircle /></button>
+        <div className="text-center">
+          <span className="mb-1 block text-xs tracking-widest text-zinc-400">{score} pkt</span>
+          <h1 className="text-3xl font-black tracking-widest text-purple-400 uppercase">Pytong</h1>
+        </div>
+        <button aria-label={paused ? "Wznów" : "Pauza"} disabled={!paused && !playing} onClick={() => setPhase(paused ? "playing" : "paused")} className="rounded-full p-2 text-zinc-400 enabled:hover:bg-zinc-800 enabled:hover:text-white disabled:opacity-40">{paused ? <Play /> : <Pause />}</button>
+      </header>
+      <div className="relative aspect-square w-full max-w-[clamp(240px,calc(100dvh-390px),560px)] overflow-hidden rounded-2xl border-2 border-zinc-700 bg-zinc-900 md:max-w-[clamp(240px,calc(100dvh-290px),560px)]">
+        <canvas ref={canvas} aria-label="Plansza Pytonga" className={`block aspect-square size-full ${playing ? "touch-none" : "blur-[3px]"}`}
+          onTouchStart={e => { swipe.current = [e.touches[0].clientX, e.touches[0].clientY]; }}
+          onTouchMove={e => {
+            if (!swipe.current) return;
+            const { clientX, clientY } = e.touches[0];
+            const dx = clientX - swipe.current[0], dy = clientY - swipe.current[1];
+            if (Math.max(Math.abs(dx), Math.abs(dy)) < 14) return;
+            steer(Math.abs(dx) > Math.abs(dy) ? dx > 0 ? "R" : "L" : dy > 0 ? "D" : "U");
+            swipe.current = [clientX, clientY];
+          }} />
+        {!playing && <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/40 px-3 text-center">
+          {phase === "over" && <div className="space-y-1">
+            <h2 className="text-xl font-bold">{won ? "Cała plansza Twoja!" : "Koniec gry"}</h2>
+            <strong className="text-3xl text-purple-400">{score} pkt</strong>
+            {record && <p className="font-bold text-amber-400">Nowy rekord!</p>}
+          </div>}
+          {message && <p role="status" className="text-sm text-zinc-200">{message}</p>}
+          {retry && <button className="font-semibold text-purple-400 hover:underline" onClick={() => run.current && void save(run.current)}>Ponów zapis</button>}
+          <button disabled={busy} onClick={() => paused ? setPhase("playing") : void start()} className="flex items-center justify-center gap-2 rounded-xl bg-purple-600 px-7 py-3 font-semibold hover:bg-purple-700 disabled:opacity-60">
+            <Play size={18} fill="currentColor" />{paused ? "Wznów" : phase === "over" ? "Zagraj ponownie" : busy ? "Uruchamianie…" : "Graj"}
+          </button>
+        </div>}
+      </div>
+      <div className="grid w-full max-w-[410px] grid-cols-4 gap-1.5">
+        {skins.map((item, i) => <button key={item.id} disabled={skinsLocked} aria-pressed={item === skin} onClick={() => {
+          setSkin(item);
+          try { localStorage.setItem(storageKey, item.id); } catch {}
+        }} className={`flex flex-col items-center gap-1.5 rounded-xl border py-2 text-xs font-semibold ${item === skin ? "border-purple-500 bg-purple-500/15 text-purple-300" : "border-zinc-700 bg-zinc-900 text-zinc-300 enabled:hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50 disabled:grayscale"}`}>
+          <canvas width={200} height={40} className="w-4/5 max-w-20" aria-hidden ref={node => { samples.current[i] = node; }} />
+          {item.name}
+        </button>)}
+      </div>
+      <div className="grid grid-cols-3 gap-1 md:hidden">
+        {pad.map(([dir, Icon, label, position]) => <button key={dir} aria-label={label} disabled={!playing} onPointerDown={() => steer(dir)} onClick={e => { if (!e.detail) steer(dir); }} className={`${position} grid h-10 w-14 touch-none place-items-center rounded-lg border border-zinc-600 bg-zinc-700 active:bg-purple-600 disabled:opacity-40`}><Icon size={20} /></button>)}
+      </div>
+    </section>
+    {panel && <Modal panel={panel} close={() => setPanel(null)} />}
+  </>;
+}

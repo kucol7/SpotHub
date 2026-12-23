@@ -260,13 +260,10 @@ export default function Navbar() {
             <Grid3X3 className="size-4 text-purple-400" />
             Spotle
           </Link>
-          <button disabled className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-500">
-            <Gamepad2 className="h-4 w-4 shrink-0" />
-            Snake
-            <span className="ml-auto rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-              Wkrótce
-            </span>
-          </button>
+          <Link href="/games/pytong" onClick={() => setNavOpen(false)} className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-200 hover:bg-neutral-800 hover:text-white">
+            <Gamepad2 className="size-4 text-purple-400" />
+            Pytong
+          </Link>
           <div className="my-1 border-t border-zinc-800/80" />
 
           <div className="flex cursor-default items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-500">

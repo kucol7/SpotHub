@@ -266,10 +266,14 @@ export default function Navbar() {
           </Link>
           <div className="my-1 border-t border-zinc-800/80" />
 
-          <div className="flex cursor-default items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-500">
-            <Info className="h-4 w-4 shrink-0" />
+          <Link
+            href="/about-us"
+            onClick={() => setNavOpen(false)}
+            className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-200 transition-colors hover:bg-neutral-800 hover:text-white"
+          >
+            <Info className="h-4 w-4 shrink-0 text-purple-400" />
             O nas
-          </div>
+          </Link>
 
           <Link
             href="/terms-of-service"

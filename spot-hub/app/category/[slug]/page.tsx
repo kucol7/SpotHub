@@ -9,6 +9,7 @@ import { createClient } from "../../../lib/supabase/server";
 import { getSeriesBySlug } from "../../../lib/series";
 
 export const instant = false;
+export const metadata = { title: "{series_name} | SpotHub" };
 
 type ReviewRatingRow = {
   rating: number | null;

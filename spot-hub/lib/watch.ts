@@ -159,19 +159,15 @@ export function coerceVideoRow(row: unknown, fallbackId: string): WatchVideo | n
   const record = row as Record<string, unknown>;
 
   const id = readString(record, ["id"]) ?? fallbackId;
-  const seriesTitle =
-    readString(record, ["series_title", "seriesTitle", "show_title", "showTitle"]) ?? "";
-  const season = readNumber(record, ["season_number", "seasonNumber", "season"]) ?? 1;
-  const episode = readNumber(record, ["episode_number", "episodeNumber", "episode"]) ?? 1;
-  const episodeLabel =
-    readString(record, ["episode_label", "episodeLabel"]) ?? `S${season}E${episode}`;
-  const title = readString(record, ["title"]) ?? "";
-  const episodeTitle =
-    readString(record, ["episode_title", "episodeTitle"]) ?? title;
+  const seriesTitle = readString(record, ["series_name"]) ?? "";
+  const season = readNumber(record, ["season"]);
+  const episode = readNumber(record, ["episode"]);
+  const episodeLabel = seriesTitle && season && episode ? `S${season}E${episode}` : "";
+  const episodeTitle = readString(record, ["title"]) ?? "Bez tytułu";
   const description = readString(record, ["description"]) ?? "";
   const rating = Math.max(0, Math.min(5, readNumber(record, ["rating"]) ?? 0));
 
-  const viewsValue = record["views"];
+  const viewsValue = record["views_count"];
   const views =
     typeof viewsValue === "number"
       ? String(viewsValue)

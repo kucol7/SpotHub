@@ -1,5 +1,7 @@
 import Link from "next/link";
 import VideoThumbnail from "@/components/VideoThumbnail";
+import VideoPlayer from "@/components/VideoPlayer";
+import VideoViews from "@/components/VideoViews";
 import { notFound } from "next/navigation";
 import { Eye } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -11,7 +13,6 @@ import { createClient } from "../../../lib/supabase/server";
 import {
   coerceReviewRow,
   coerceVideoRow,
-  getMockVideo,
   type WatchReview,
   type WatchVideo,
 } from "../../../lib/watch";
@@ -166,6 +167,8 @@ export default async function WatchPage({ params }: WatchPageProps) {
   const supabase = await createClient();
 
   let video: WatchVideo | null = null;
+  let videoUrl = "";
+  let autoplay: boolean | null = null;
   let videoSeason: number | null = null;
   let nextEpisodeId: string | null = null;
   try {
@@ -177,6 +180,7 @@ export default async function WatchPage({ params }: WatchPageProps) {
     if (!error && data) {
       video = coerceVideoRow(data, id);
       const raw = data as Record<string, unknown>;
+      videoUrl = typeof raw.video_url === "string" ? raw.video_url.trim() : "";
       videoSeason = toNumber(raw.season);
       const rawNextEpisodeId = raw.next_episode_id;
       nextEpisodeId =
@@ -185,9 +189,6 @@ export default async function WatchPage({ params }: WatchPageProps) {
           : null;
     }
   } catch {
-  }
-  if (!video) {
-    video = getMockVideo(id);
   }
   if (!video) {
     notFound();
@@ -200,6 +201,7 @@ export default async function WatchPage({ params }: WatchPageProps) {
     } = await supabase.auth.getUser();
     if (user) {
       userId = user.id;
+      if (typeof user.user_metadata?.autoplay === "boolean") autoplay = user.user_metadata.autoplay;
     }
   } catch {
   }
@@ -362,15 +364,23 @@ export default async function WatchPage({ params }: WatchPageProps) {
         <main className="mx-auto max-w-7xl px-6 py-8 md:px-12">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           {}
-          <div className="lg:col-span-2">
+          <div className="min-w-0 lg:col-span-2">
             <h1 className="text-xl text-neutral-300">{video.seriesTitle}</h1>
 
-            <VideoThumbnail src={video.thumbnailUrl} alt={video.episodeTitle || video.episodeLabel} showPlayOnHover={false} className="mt-3 rounded-lg" />
+            <VideoPlayer
+              key={video.id}
+              videoUrl={videoUrl}
+              thumbnail={video.thumbnailUrl}
+              title={video.episodeLabel ? `${video.seriesTitle} ${video.episodeLabel} - ${video.episodeTitle}` : video.episodeTitle}
+              nextEpisodeId={nextEpisodeId}
+              nextTitle={nextVideo?.title}
+              autoplay={autoplay}
+            />
 
             {}
             <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
               <h2 className="text-2xl font-bold">
-                {video.episodeLabel} - {video.episodeTitle}
+                {video.episodeLabel && `${video.episodeLabel} - `}{video.episodeTitle}
               </h2>
 
               <div className="flex items-center gap-5 text-sm text-neutral-300">
@@ -380,7 +390,7 @@ export default async function WatchPage({ params }: WatchPageProps) {
                 </div>
                 <div className="flex items-center gap-2">
                   <Eye className="h-4 w-4 text-neutral-400" />
-                  <span>{video.views}</span>
+                  <VideoViews key={video.id} videoId={video.id} initial={video.views} />
                 </div>
               </div>
             </div>

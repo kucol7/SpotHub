@@ -47,18 +47,21 @@ function rowsToIdSet(rows: IdRow[] | null | undefined): Set<string> {
   return result;
 }
 
-/**
- * Współdzielony stan zalogowanego użytkownika (watchlist + watched_history).
- *
- * Dzięki temu WatchlistButton na wszystkich kartach odczytuje stan z jednego
- * miejsca (jedno zapytanie o listy zamiast osobnego zapytania per karta), a po
- * dodaniu filmu do „obejrzanych” stan można zaktualizować natychmiast.
- */
 export function UserLibraryProvider({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [watchedIds, setWatchedIds] = useState<Set<string>>(new Set());
   const [watchlistIds, setWatchlistIds] = useState<Set<string>>(new Set());
+  const [sessionVersion, setSessionVersion] = useState(0);
+
+  useEffect(() => {
+    function handleLogin() {
+      setReady(false);
+      setSessionVersion((version) => version + 1);
+    }
+    window.addEventListener("spot-hub:login", handleLogin);
+    return () => window.removeEventListener("spot-hub:login", handleLogin);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -127,7 +130,7 @@ export function UserLibraryProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [sessionVersion]);
 
   const isWatched = useCallback(
     (videoId: string) => watchedIds.has(videoId),

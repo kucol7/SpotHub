@@ -14,7 +14,6 @@ import {
   LogIn,
   User,
 } from "lucide-react";
-import { createClient } from "../../lib/supabase/client";
 
 type LoginFormProps = {
   next: string;
@@ -26,21 +25,6 @@ function safeRedirectPath(value: string): string {
     return value;
   }
   return "/";
-}
-
-function getLoginErrorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : "";
-
-  if (message.includes("Invalid login credentials")) {
-    return "Nieprawidłowa nazwa użytkownika lub hasło.";
-  }
-  if (message.includes("Email not confirmed")) {
-    return "Potwierdź swój adres e-mail, aby się zalogować.";
-  }
-  if (message.includes("rate limit") || message.includes("Too many requests")) {
-    return "Zbyt wiele prób. Spróbuj ponownie za chwilę.";
-  }
-  return "Nie udało się zalogować. Spróbuj ponownie.";
 }
 
 export function LoginForm({ next, initialError }: LoginFormProps) {
@@ -70,40 +54,23 @@ export function LoginForm({ next, initialError }: LoginFormProps) {
     setLoading(true);
 
     try {
-      const supabase = createClient();
-      let email = identifierValue;
-      if (!identifierValue.includes("@")) {
-        const { data: profile, error: profileError } = await supabase
-          .from("profiles")
-          .select("email")
-          .eq("username", identifierValue)
-          .maybeSingle();
-
-        if (profileError) {
-          setError("Nie udało się znaleźć użytkownika. Spróbuj ponownie.");
-          return;
-        }
-        if (!profile?.email) {
-          setError("Nie znaleziono użytkownika o podanej nazwie.");
-          return;
-        }
-        email = profile.email;
-      }
-
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: identifierValue, password }),
       });
 
-      if (error) {
-        setError(getLoginErrorMessage(error));
+      const result = await response.json();
+      if (!response.ok || !result.ok) {
+        setError(result.error ?? "Nie udało się zalogować. Spróbuj ponownie.");
         return;
       }
 
+      window.dispatchEvent(new Event("spot-hub:login"));
       router.replace(redirectTo);
       router.refresh();
-    } catch (err) {
-      setError(getLoginErrorMessage(err));
+    } catch {
+      setError("Nie udało się zalogować. Spróbuj ponownie.");
     } finally {
       setLoading(false);
     }

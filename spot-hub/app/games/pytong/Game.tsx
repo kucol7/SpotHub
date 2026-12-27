@@ -4,7 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useSta
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, HelpCircle, Pause, Play } from "lucide-react";
 import { getTickIntervalMs, POINTS_PER_APPLE } from "@/lib/pytong/config";
 import { createGame, enqueue, step, type Dir, type State, type Turn } from "@/lib/pytong/engine";
-import { skins } from "@/lib/pytong/skins";
+import { skins, type Skin } from "@/lib/pytong/skins";
 import { Modal, Sidebar, type Panel, type Stats } from "./Panels";
 import { draw, preload } from "./render";
 
@@ -21,8 +21,7 @@ function storedSkin() {
   } catch { return skins[0]; }
 }
 
-const preview = { ...createGame(0), snake: [128,127,126,125,124,144,164,184,204,224,244,264,284,285,286,287,288], apple: 134 };
-const mini = { ...createGame(0), size: 5, snake: [2,1,0], apple: 4 };
+const preview = { ...createGame(0), snake: [86,85,84,83,99,115,131,147,163,179,180,181,182], apple: 91 };
 const keys = new Map<string, Dir>([
   ["arrowup", "U"], ["w", "U"], ["arrowdown", "D"], ["s", "D"],
   ["arrowleft", "L"], ["a", "L"], ["arrowright", "R"], ["d", "R"],
@@ -31,7 +30,7 @@ const pad = [
   ["U", ArrowUp, "Góra", "col-start-2"], ["L", ArrowLeft, "Lewo", "col-start-1"],
   ["D", ArrowDown, "Dół", ""], ["R", ArrowRight, "Prawo", ""],
 ] as const;
-type Run = { sessionId: string; state: State; turns: Turn[]; queue: Dir[]; lag: number };
+type Run = { sessionId: string; state: State; turns: Turn[]; queue: Dir[]; lag: number; lastHorizontalDir: Skin["defaultFacing"] };
 type Phase = "ready" | "starting" | "playing" | "paused" | "over";
 
 export default function Game({ initial }: { initial: Stats }) {
@@ -49,15 +48,14 @@ export default function Game({ initial }: { initial: Stats }) {
   const skin = selection ?? savedSkin;
   const run = useRef<Run | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const samples = useRef<(HTMLCanvasElement | null)[]>([]);
   const swipe = useRef<[number, number] | null>(null);
   const playing = phase === "playing";
   const paused = phase === "paused";
   const skinsLocked = phase === "starting" || playing || paused;
   const busy = saving || phase === "starting";
 
-  const paint = useEffectEvent((state: State) => {
-    if (canvas.current) draw(canvas.current, state, skin);
+  const paint = useEffectEvent((game: Run) => {
+    if (canvas.current) draw(canvas.current, game.state, skin, game.lastHorizontalDir);
   });
 
   useLayoutEffect(() => {
@@ -66,8 +64,7 @@ export default function Game({ initial }: { initial: Stats }) {
       const pixels = Math.round(board.clientWidth * window.devicePixelRatio);
       if (!pixels) return;
       if (board.width !== pixels) board.width = board.height = pixels;
-      draw(board, run.current?.state ?? preview, skin);
-      samples.current.forEach((sample, i) => { if (sample) draw(sample, mini, skins[i], true); });
+      draw(board, run.current?.state ?? preview, skin, run.current?.lastHorizontalDir ?? "right");
     }
     const cleanup = preload(redraw);
     const observer = new ResizeObserver(redraw);
@@ -97,7 +94,8 @@ export default function Game({ initial }: { initial: Stats }) {
         setPhase("ready");
         return;
       }
-      run.current = { sessionId: data.sessionId, state: createGame(data.seed, data.gridSize), turns: [], queue: [], lag: 0 };
+      const state = createGame(data.seed, data.gridSize);
+      run.current = { sessionId: data.sessionId, state, turns: [], queue: [], lag: 0, lastHorizontalDir: state.dir === "L" ? "left" : "right" };
       setPhase(document.hidden || !document.hasFocus() ? "paused" : "playing");
     } catch {
       setMessage("Nie udało się rozpocząć gry. Sprawdź połączenie.");
@@ -144,9 +142,11 @@ export default function Game({ initial }: { initial: Stats }) {
         const dir = queue.shift();
         if (dir) turns.push({ tick: state.ticks, dir });
         step(state, dir);
+        if (state.dir === "L") game.lastHorizontalDir = "left";
+        if (state.dir === "R") game.lastHorizontalDir = "right";
         setScore(state.apples * POINTS_PER_APPLE);
       }
-      paint(state);
+      paint(game);
       if (state.end) {
         setPhase("over");
         setWon(state.end === "win");
@@ -205,7 +205,7 @@ export default function Game({ initial }: { initial: Stats }) {
         </div>
         <button aria-label={paused ? "Wznów" : "Pauza"} disabled={!paused && !playing} onClick={() => setPhase(paused ? "playing" : "paused")} className="rounded-full p-2 text-zinc-400 enabled:hover:bg-zinc-800 enabled:hover:text-white disabled:opacity-40">{paused ? <Play /> : <Pause />}</button>
       </header>
-      <div className="relative aspect-square w-full max-w-[clamp(240px,calc(100dvh-390px),560px)] overflow-hidden rounded-2xl border-2 border-zinc-700 bg-zinc-900 md:max-w-[clamp(240px,calc(100dvh-290px),560px)]">
+      <div className={`relative aspect-square w-full max-w-[clamp(240px,calc(100dvh-390px),560px)] rounded-2xl border-2 border-zinc-700 bg-zinc-900 md:max-w-[clamp(240px,calc(100dvh-290px),560px)] ${playing ? "" : "overflow-hidden"}`}>
         <canvas ref={canvas} aria-label="Plansza Pytonga" className={`block aspect-square size-full ${playing ? "touch-none" : "blur-[3px]"}`}
           onTouchStart={e => { swipe.current = [e.touches[0].clientX, e.touches[0].clientY]; }}
           onTouchMove={e => {
@@ -230,12 +230,18 @@ export default function Game({ initial }: { initial: Stats }) {
         </div>}
       </div>
       <div className="grid w-full max-w-[410px] grid-cols-4 gap-1.5">
-        {skins.map((item, i) => <button key={item.id} disabled={skinsLocked} aria-pressed={item === skin} onClick={() => {
+        {skins.map(item => <button key={item.id} disabled={skinsLocked} aria-pressed={item === skin} onClick={() => {
           setSkin(item);
           try { localStorage.setItem(storageKey, item.id); } catch {}
         }} className={`flex flex-col items-center gap-1.5 rounded-xl border py-2 text-xs font-semibold ${item === skin ? "border-purple-500 bg-purple-500/15 text-purple-300" : "border-zinc-700 bg-zinc-900 text-zinc-300 enabled:hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50 disabled:grayscale"}`}>
-          <canvas width={200} height={40} className="w-4/5 max-w-20" aria-hidden ref={node => { samples.current[i] = node; }} />
-          {item.name}
+          <span className="grid w-full grid-cols-2 px-1" aria-hidden>
+            <picture><img alt="" src={item.headSrc} className="aspect-square w-full -scale-x-100 [image-rendering:pixelated]" /></picture>
+            <picture><img alt="" src={item.foodSrc} className="aspect-square w-full [image-rendering:pixelated]" /></picture>
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="size-2 rounded-full" style={{ backgroundColor: item.bodyColor }} />
+            {item.name}
+          </span>
         </button>)}
       </div>
       <div className="grid grid-cols-3 gap-1 md:hidden">

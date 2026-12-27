@@ -81,9 +81,8 @@ function Dialog({ title, children, close }: { title: string; children: ReactNode
 export function Modal({ panel, close }: { panel: Panel; close: () => void }) {
   return <Dialog title={titles[panel]} close={close}>
     {panel === "help" ? <div className="space-y-4 text-sm leading-6 text-zinc-300">
-      <p>Zbieraj jabłka. Każde daje punkt, wydłuża węża i zwiększa tempo. Unikaj ścian i własnego ciała.</p>
-      <p>Steruj strzałkami lub WASD. Na telefonie przesuwaj palcem po planszy albo użyj przycisków.</p>
-      <p>Spacja lub P zatrzymuje i wznawia grę. Sesja wygasa po dwóch godzinach.</p>
+      <p>Zbieraj jabłka. Każde daje punkt, wydłuża węża i zwiększa tempo. Uderzenie w ścianę lub samego siebie kończy grę.</p>
+      <p>Steruj strzałkami lub WASD. Na telefonie przesuwaj palcem po planszy albo użyj przycisków. Naciśnij spację, aby zapauzować.</p>
     </div> : <Ranking panel={panel} />}
   </Dialog>;
 }

@@ -1,4 +1,4 @@
-export const GRID_SIZE = 20;
+export const GRID_SIZE = 16;
 export const INITIAL_LENGTH = 3;
 export const POINTS_PER_APPLE = 1;
 export const MAX_TICK = 25000;

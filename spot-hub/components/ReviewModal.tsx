@@ -6,6 +6,10 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, MessageSquare, Star, X } from "lucide-react";
 import { createClient } from "../lib/supabase/client";
 import type { WatchReview } from "../lib/watch";
+import { MAX_REVIEW_LENGTH } from "../lib/reviews";
+import DeleteReviewButton from "./DeleteReviewButton";
+
+const lengthError = `Recenzja może mieć maksymalnie ${MAX_REVIEW_LENGTH} znaków.`;
 
 type ReviewModalProps = {
   editingReview: WatchReview | null;
@@ -78,6 +82,11 @@ export default function ReviewModal({
     if (!userId || submitting) {
       return;
     }
+    const trimmed = text.trim();
+    if (trimmed.length > MAX_REVIEW_LENGTH) {
+      setError(lengthError);
+      return;
+    }
     setSubmitting(true);
     setError(null);
 
@@ -86,8 +95,9 @@ export default function ReviewModal({
       if (editingReview) {
         const { error: updateError } = await supabase
           .from("reviews")
-          .update({ rating, content: text.trim() || null })
-          .eq("id", editingReview.id);
+          .update({ rating, content: trimmed || null })
+          .eq("id", editingReview.id)
+          .eq("user_id", userId);
 
         if (updateError) {
           throw updateError;
@@ -97,7 +107,7 @@ export default function ReviewModal({
           video_id: videoId,
           user_id: userId,
           rating,
-          content: text.trim() || null,
+          content: trimmed || null,
         });
 
         if (insertError) {
@@ -107,8 +117,12 @@ export default function ReviewModal({
 
       router.refresh();
       onClose();
-    } catch {
-      setError("Nie udało się zapisać recenzji. Spróbuj ponownie.");
+    } catch (err) {
+      setError(
+        err && typeof err === "object" && "code" in err && err.code === "23514"
+          ? lengthError
+          : "Nie udało się zapisać recenzji. Spróbuj ponownie.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -130,7 +144,7 @@ export default function ReviewModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Dodaj recenzję"
+        aria-label={editingReview ? "Twoja recenzja" : "Dodaj recenzję"}
         className="relative z-10 w-full max-w-md rounded-2xl border border-neutral-800 bg-neutral-900 p-6 shadow-2xl"
       >
         <button
@@ -193,7 +207,6 @@ export default function ReviewModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="pt-2">
-            {/* Sekcja oceny */}
             <div className="flex flex-col items-center">
               <div className="flex items-center gap-1.5">
                 {Array.from({ length: 5 }).map((_, index) => (
@@ -227,25 +240,28 @@ export default function ReviewModal({
               </p>
             </div>
 
-            {/* Treść recenzji */}
             <div className="relative mt-6">
               <textarea
                 value={text}
                 onChange={(event) => setText(event.target.value)}
-                maxLength={500}
+                maxLength={MAX_REVIEW_LENGTH}
                 rows={5}
                 placeholder="Napisz swoją recenzję (opcjonalnie)"
                 className="w-full resize-none rounded-xl border border-neutral-800 bg-neutral-900 p-4 pb-8 pr-16 text-sm leading-relaxed text-white placeholder:text-neutral-500 transition-colors focus:border-purple-600 focus:outline-none"
               />
               <span className="pointer-events-none absolute bottom-3 right-3 text-xs text-neutral-500">
-                {text.length}/500
+                {text.length} / {MAX_REVIEW_LENGTH}
               </span>
             </div>
 
             {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
 
-            {/* Przyciski akcji */}
-            <div className="mt-6 flex items-center justify-end gap-4">
+            <div className="mt-6 flex flex-wrap items-center justify-end gap-4">
+              {editingReview?.userId === userId && (
+                <div className="mr-auto">
+                  <DeleteReviewButton reviewId={editingReview.id} userId={userId} onDeleted={onClose} disabled={submitting} />
+                </div>
+              )}
               <button
                 type="button"
                 onClick={resetAndClose}

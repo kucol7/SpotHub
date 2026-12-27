@@ -15,7 +15,6 @@ import {
   X,
 } from "lucide-react";
 import { createClient } from "../../../../lib/supabase/client";
-import { deleteUserAccount } from "./actions";
 
 function getPasswordErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : "";
@@ -196,6 +195,7 @@ export default function SecurityPage() {
   }
 
   function openDeleteModal() {
+    setShowDeletePassword(false);
     setDeletePassword("");
     setDeleteError(null);
     setDeleteModalOpen(true);
@@ -203,10 +203,12 @@ export default function SecurityPage() {
 
   function closeDeleteModal() {
     if (deleting) return;
+    setDeletePassword("");
     setDeleteModalOpen(false);
   }
 
   async function handleDeleteAccount() {
+    if (deleting) return;
     setDeleteError(null);
 
     if (!deletePassword) {
@@ -217,21 +219,13 @@ export default function SecurityPage() {
     setDeleting(true);
 
     try {
-      const supabase = createClient();
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password: deletePassword,
+      const response = await fetch("/api/account/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: deletePassword }),
       });
-
-      if (signInError) {
-        setDeleteError("Nieprawidłowe hasło.");
-        setDeleting(false);
-        return;
-      }
-
-      const result = await deleteUserAccount();
-
-      if (!result.ok) {
+      const result = await response.json();
+      if (!response.ok || !result.ok) {
         setDeleteError(
           result.error ?? "Nie udało się usunąć konta. Spróbuj ponownie.",
         );
@@ -239,15 +233,12 @@ export default function SecurityPage() {
         return;
       }
 
-      await supabase.auth.signOut();
-      router.refresh();
+      setDeletePassword("");
+      await createClient().auth.signOut({ scope: "local" }).catch(() => null);
       router.replace("/");
-    } catch (err) {
-      setDeleteError(
-        err instanceof Error
-          ? err.message
-          : "Nie udało się usunąć konta. Spróbuj ponownie.",
-      );
+      router.refresh();
+    } catch {
+      setDeleteError("Nie udało się usunąć konta. Spróbuj ponownie.");
       setDeleting(false);
     }
   }

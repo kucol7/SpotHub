@@ -6,6 +6,7 @@ import { ArrowDownUp, Check, CircleUserRound, MessageSquare, Pencil, Star } from
 import type { WatchReview } from "../lib/watch";
 import { useReviews } from "./reviews-context";
 import ReviewLikeButton from "./ReviewLikeButton";
+import DeleteReviewButton from "./DeleteReviewButton";
 
 type SortMode = "newest" | "oldest" | "rating";
 
@@ -238,6 +239,7 @@ export default function ReviewsSection({
                         <Pencil className="h-4 w-4" />
                       </button>
                     )}
+                    {isOwn && <DeleteReviewButton reviewId={review.id} userId={currentUserId} />}
                     <div className="flex items-center gap-1">
                       <span className="text-sm font-semibold text-white">
                         {review.rating.toFixed(1)}

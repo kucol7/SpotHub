@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { Heart, MessageSquareOff, Star } from "lucide-react";
 import StarRating from "./StarRating";
+import DeleteReviewButton from "./DeleteReviewButton";
 
 export type MyReviewItem = {
   id: string;
+  userId: string;
   rating: number;
   content: string | null;
   createdAt: string | null;
@@ -14,6 +16,7 @@ export type MyReviewItem = {
 
 type MyReviewsSectionProps = {
   items: MyReviewItem[];
+  currentUserId: string;
 };
 
 function LargeStars({ rating }: { rating: number }) {
@@ -72,7 +75,7 @@ function TileFooter({
   );
 }
 
-export default function MyReviewsSection({ items }: MyReviewsSectionProps) {
+export default function MyReviewsSection({ items, currentUserId }: MyReviewsSectionProps) {
   return (
     <div>
       <div className="flex items-center gap-3">
@@ -108,11 +111,14 @@ export default function MyReviewsSection({ items }: MyReviewsSectionProps) {
             const withText = hasContent(review.content);
 
             return (
-              <Link
+              <article
                 key={review.id}
-                href={`/watch/${review.videoId}?reviewId=${review.id}`}
-                className="flex min-h-[210px] cursor-pointer flex-col justify-between rounded-xl border border-neutral-800 bg-neutral-900 p-5 transition-all duration-300 hover:border-purple-500/60"
+                className="relative flex min-h-[210px] flex-col rounded-xl border border-neutral-800 bg-neutral-900 transition-colors hover:border-purple-500/60"
               >
+                <Link
+                  href={`/watch/${review.videoId}?reviewId=${review.id}`}
+                  className="flex flex-1 flex-col justify-between p-5"
+                >
                 {withText ? (
                   <>
                     <div>
@@ -131,10 +137,6 @@ export default function MyReviewsSection({ items }: MyReviewsSectionProps) {
                         {review.content}
                       </p>
                     </div>
-                    <TileFooter
-                      date={review.createdAt}
-                      likeCount={review.likeCount}
-                    />
                   </>
                 ) : (
                   <>
@@ -149,13 +151,18 @@ export default function MyReviewsSection({ items }: MyReviewsSectionProps) {
                         {review.rating.toFixed(1)}
                       </span>
                     </div>
-                    <TileFooter
-                      date={review.createdAt}
-                      likeCount={review.likeCount}
-                    />
                   </>
                 )}
-              </Link>
+                  <div className="pr-10">
+                    <TileFooter date={review.createdAt} likeCount={review.likeCount} />
+                  </div>
+                </Link>
+                {review.userId === currentUserId && (
+                  <div className="absolute bottom-4 right-4">
+                    <DeleteReviewButton reviewId={review.id} userId={currentUserId} />
+                  </div>
+                )}
+              </article>
             );
           })}
         </div>

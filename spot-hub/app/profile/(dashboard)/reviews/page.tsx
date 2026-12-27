@@ -18,6 +18,7 @@ type MyReviewLikeRow = {
 
 type MyReviewRow = {
   id: string;
+  user_id: string;
   rating: number | null;
   content: string | null;
   created_at: string | null;
@@ -49,7 +50,7 @@ export default async function ReviewsPage() {
     const { data, error } = await supabase
       .from("reviews")
       .select(
-        "id, rating, content, created_at, video_id, videos(id, title, thumbnail_url), review_likes(user_id)",
+        "id, user_id, rating, content, created_at, video_id, videos(id, title, thumbnail_url), review_likes(user_id)",
       )
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
@@ -72,6 +73,7 @@ export default async function ReviewsPage() {
 
           return {
             id: row.id,
+            userId: row.user_id,
             rating: toRating(row.rating),
             content: typeof row.content === "string" ? row.content : null,
             createdAt:
@@ -91,5 +93,5 @@ export default async function ReviewsPage() {
   } catch {
   }
 
-  return <MyReviewsSection items={items} />;
+  return <MyReviewsSection items={items} currentUserId={user.id} />;
 }

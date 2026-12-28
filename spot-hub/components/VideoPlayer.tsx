@@ -36,6 +36,7 @@ export default function VideoPlayer({ videoUrl, thumbnail, title, nextEpisodeId,
   const video = useRef<SafariVideo>(null);
   const source = useRef<(() => void) | null>(null);
   const wantsPlay = useRef(false);
+  const attaching = useRef(false);
   const revealOnly = useRef(false);
   const hideTimer = useRef<number | undefined>(undefined);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -108,10 +109,23 @@ export default function VideoPlayer({ videoUrl, thumbnail, title, nextEpisodeId,
     setSeconds(0);
   }
 
+  function pause() {
+    wantsPlay.current = false;
+    if (attaching.current) {
+      attaching.current = false;
+      source.current?.();
+      source.current = null;
+      setLoading(false);
+      setPaused(true);
+    } else {
+      video.current?.pause();
+    }
+  }
+
   function next(auto: boolean) {
     if (!nextEpisodeId) return notify("To ostatni odcinek", 3000);
     cancel();
-    video.current?.pause();
+    pause();
     router.push(`/watch/${encodeURIComponent(nextEpisodeId)}${auto ? "?autoplay=1" : ""}`);
   }
 
@@ -156,7 +170,14 @@ export default function VideoPlayer({ videoUrl, thumbnail, title, nextEpisodeId,
     setDuration(0);
     setRanges([]);
     wantsPlay.current = true;
-    source.current = attachSource(v, videoUrl, play, () => {
+    attaching.current = true;
+    setPaused(false);
+    source.current = attachSource(v, videoUrl, () => {
+      attaching.current = false;
+      play();
+    }, () => {
+      attaching.current = false;
+      setPaused(true);
       setLoading(false);
       setError(true);
       wantsPlay.current = false;
@@ -179,13 +200,13 @@ export default function VideoPlayer({ videoUrl, thumbnail, title, nextEpisodeId,
     const v = video.current;
     if (!v) return;
     if (!source.current || error) return start();
+    if (attaching.current) return pause();
     if (ended) seek(0);
     if (v.paused || ended) {
       wantsPlay.current = true;
       play();
     } else {
-      wantsPlay.current = false;
-      v.pause();
+      pause();
     }
   }
 
@@ -259,6 +280,8 @@ export default function VideoPlayer({ videoUrl, thumbnail, title, nextEpisodeId,
       window.clearTimeout(hideTimer.current);
       window.clearTimeout(toastTimer.current);
       window.clearInterval(countdown.current);
+      attaching.current = false;
+      wantsPlay.current = false;
       source.current?.();
       source.current = null;
     };

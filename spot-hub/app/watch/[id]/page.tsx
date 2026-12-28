@@ -11,7 +11,8 @@ import ReviewsSection from "../../../components/ReviewsSection";
 import StarRating from "../../../components/StarRating";
 import WatchActions from "../../../components/WatchActions";
 import WatchlistButton from "../../../components/WatchlistButton";
-import { createClient } from "../../../lib/supabase/server";
+import { getCachedClient, getCurrentUser } from "@/lib/supabase/server";
+import { getPopularWatchCards, getVideoRatings } from "@/lib/public-data";
 import {
   coerceReviewRow,
   coerceVideoRow,
@@ -26,24 +27,9 @@ type WatchPageProps = {
   params: Promise<{ id: string }>;
 };
 
-type ReviewRatingRow = {
-  rating: number | null;
-};
-
-type CardVideoRow = {
-  id: string;
-  season: number | null;
-  episode: number | null;
-  title: string | null;
-  series_name: string | null;
-  thumbnail_url: string | null;
-  views_count: number | null;
-  created_at: string | null;
-  reviews: ReviewRatingRow[] | null;
-};
-
 type WatchlistRow = {
-  videos: CardVideoRow | CardVideoRow[] | null;
+  video_id: string;
+  videos: { views_count: number | null; created_at: string | null } | null;
 };
 
 type CardVideo = {
@@ -70,21 +56,7 @@ function toNumber(value: unknown): number | null {
   return null;
 }
 
-function averageReviewRating(
-  reviews: ReviewRatingRow[] | null | undefined,
-): number {
-  if (!reviews || reviews.length === 0) {
-    return 0;
-  }
-  const total = reviews.reduce(
-    (sum, review) =>
-      sum + (typeof review?.rating === "number" ? review.rating : 0),
-    0,
-  );
-  return total / reviews.length;
-}
-
-function coerceCardVideo(row: unknown, fallbackId: string): CardVideo | null {
+function coerceCardVideo(row: unknown, fallbackId: string, rating: number): CardVideo | null {
   if (!row || typeof row !== "object") {
     return null;
   }
@@ -110,9 +82,6 @@ function coerceCardVideo(row: unknown, fallbackId: string): CardVideo | null {
     typeof record.views_count === "number" && Number.isFinite(record.views_count)
       ? record.views_count
       : 0;
-  const rating = averageReviewRating(
-    record.reviews as ReviewRatingRow[] | null | undefined,
-  );
 
   return {
     id,
@@ -164,10 +133,8 @@ function renderCard(video: CardVideo, includeSeries: boolean) {
   );
 }
 
-const getWatchClient = cache(createClient);
-
 const getWatchVideo = cache(async (id: string) => {
-  const supabase = await getWatchClient();
+  const supabase = await getCachedClient();
   try {
     const { data, error } = await supabase
       .from("videos")
@@ -242,156 +209,90 @@ export async function generateMetadata({ params }: WatchPageProps): Promise<Meta
   };
 }
 
+async function getReviewRows(id: string) {
+  const supabase = await getCachedClient();
+  const { data } = await supabase.from("reviews")
+    .select("id, user_id, rating, content, created_at, profiles!user_id(username, avatar_url), review_likes(user_id)")
+    .eq("video_id", id)
+    .order("created_at", { ascending: false });
+  return data ?? [];
+}
+
+async function hasEntry(table: "watched_history" | "watchlist", userId: string, id: string) {
+  const supabase = await getCachedClient();
+  const { data } = await supabase.from(table).select("id")
+    .eq("user_id", userId).eq("video_id", id).maybeSingle();
+  return Boolean(data);
+}
+
+async function getCard(id: string) {
+  const supabase = await getCachedClient();
+  const [{ data }, ratings] = await Promise.all([
+    supabase.from("videos")
+      .select("id, season, episode, title, series_name, thumbnail_url, views_count")
+      .eq("id", id).maybeSingle(),
+    getVideoRatings([id]).catch(() => null),
+  ]);
+  return coerceCardVideo(data, id, ratings?.get(id)?.average_rating ?? 0);
+}
+
+async function getWatchlistCard(userId: string, id: string) {
+  const supabase = await getCachedClient();
+  const { data } = await supabase.from("watchlist")
+    .select("video_id, videos!inner(views_count, created_at)")
+    .eq("user_id", userId).neq("video_id", id);
+  let winner: WatchlistRow | undefined;
+  for (const row of data ?? []) {
+    const video = Array.isArray(row.videos) ? row.videos[0] : row.videos;
+    if (!video) continue;
+    const best = winner?.videos;
+    const views = video.views_count ?? 0;
+    const bestViews = best?.views_count ?? 0;
+    if (!best || views > bestViews || (views === bestViews &&
+      new Date(video.created_at ?? 0).getTime() > new Date(best.created_at ?? 0).getTime())) {
+      winner = { video_id: row.video_id, videos: video };
+    }
+  }
+  return winner ? getCard(winner.video_id) : null;
+}
+
+async function getRecommendation(userId: string | null, id: string) {
+  if (userId) {
+    const card = await getWatchlistCard(userId, id).catch(() => null);
+    if (card) return card;
+  }
+  const popular = await getPopularWatchCards();
+  const video = popular.find(candidate => candidate.id !== id);
+  return video ? coerceCardVideo(video, video.id, video.rating) : null;
+}
+
 export default async function WatchPage({ params }: WatchPageProps) {
   const { id } = await params;
-  const result = await getWatchVideo(id);
-  if (!result) {
-    notFound();
-  }
+  const [result, user, rows] = await Promise.all([
+    getWatchVideo(id),
+    getCurrentUser().catch(() => null),
+    getReviewRows(id).catch(() => []),
+  ]);
+  if (!result) notFound();
+
   const { video, videoUrl, videoSeason, nextEpisodeId } = result;
-  const supabase = await getWatchClient();
-  let autoplay: boolean | null = null;
+  const userId = user?.id ?? null;
+  const autoplay = typeof user?.user_metadata?.autoplay === "boolean" ? user.user_metadata.autoplay : null;
+  const next = nextEpisodeId ? getCard(nextEpisodeId).catch(() => null) : Promise.resolve(null);
+  const recommend = () => getRecommendation(userId, id).catch(() => null);
+  const [nextVideo, initialWatched, initialInWatchlist, recommendedVideo] = await Promise.all([
+    next,
+    userId ? hasEntry("watched_history", userId, id).catch(() => false) : false,
+    userId ? hasEntry("watchlist", userId, id).catch(() => false) : false,
+    videoSeason === null || !nextEpisodeId ? recommend() : next.then(card => card ? null : recommend()),
+  ]);
 
-  let userId: string | null = null;
-  try {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user) {
-      userId = user.id;
-      if (typeof user.user_metadata?.autoplay === "boolean") autoplay = user.user_metadata.autoplay;
-    }
-  } catch {
-  }
-
-  let nextVideo: CardVideo | null = null;
-  if (nextEpisodeId) {
-    try {
-      const { data, error } = await supabase
-        .from("videos")
-        .select(
-          "id, season, episode, title, series_name, thumbnail_url, views_count, reviews(rating)",
-        )
-        .eq("id", nextEpisodeId)
-        .maybeSingle();
-      if (!error && data) {
-        nextVideo = coerceCardVideo(data, nextEpisodeId);
-      }
-    } catch {
-    }
-  }
-
-
-  let recommendedVideo: CardVideo | null = null;
-  if (videoSeason === null || nextVideo === null) {
-    if (userId) {
-      try {
-        const { data, error } = await supabase
-          .from("watchlist")
-          .select(
-            "videos(id, season, episode, title, series_name, thumbnail_url, views_count, created_at, reviews(rating))",
-          )
-          .eq("user_id", userId);
-
-        if (!error && Array.isArray(data)) {
-          const candidates = (data as WatchlistRow[])
-            .map((row) =>
-              Array.isArray(row.videos) ? row.videos[0] : row.videos,
-            )
-            .filter(
-              (row): row is CardVideoRow => row !== null && row.id !== id,
-            )
-            .sort((a, b) => {
-              const aViews =
-                typeof a.views_count === "number" ? a.views_count : 0;
-              const bViews =
-                typeof b.views_count === "number" ? b.views_count : 0;
-              if (bViews !== aViews) {
-                return bViews - aViews;
-              }
-              return (
-                new Date(b.created_at ?? 0).getTime() -
-                new Date(a.created_at ?? 0).getTime()
-              );
-            });
-
-          const winner = candidates[0];
-          recommendedVideo = winner ? coerceCardVideo(winner, winner.id) : null;
-        }
-      } catch {
-      }
-    }
-
-    if (!recommendedVideo) {
-      try {
-        const { data, error } = await supabase
-          .from("videos")
-          .select(
-            "id, season, episode, title, series_name, thumbnail_url, views_count, reviews(rating)",
-          )
-          .neq("id", id)
-          .order("views_count", { ascending: false })
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        if (!error && data) {
-          recommendedVideo = coerceCardVideo(data, id);
-        }
-      } catch {
-      }
-    }
-  }
-
-
-  let reviews: WatchReview[] = [];
-  try {
-    const { data, error } = await supabase
-      .from("reviews")
-      .select(
-        "id, user_id, rating, content, created_at, profiles!user_id(username, avatar_url), review_likes(user_id)",
-      )
-      .eq("video_id", id)
-      .order("created_at", { ascending: false });
-    if (!error && Array.isArray(data)) {
-      reviews = data
-        .map((row, index) =>
-          coerceReviewRow(row, `${id}-review-${index + 1}`, userId),
-        )
-        .filter((review): review is WatchReview => review !== null);
-    }
-  } catch {
-  }
-
-
-  const averageRating =
-    reviews.length === 0
-      ? 0
-      : reviews.reduce((sum, review) => sum + review.rating, 0) /
-        reviews.length;
-
-  let initialWatched = false;
-  let initialInWatchlist = false;
-  try {
-    if (userId) {
-      const { data: watchedRow } = await supabase
-        .from("watched_history")
-        .select("id")
-        .eq("user_id", userId)
-        .eq("video_id", id)
-        .maybeSingle();
-      initialWatched = Boolean(watchedRow);
-
-      const { data: watchlistRow } = await supabase
-        .from("watchlist")
-        .select("id")
-        .eq("user_id", userId)
-        .eq("video_id", id)
-        .maybeSingle();
-      initialInWatchlist = Boolean(watchlistRow);
-    }
-  } catch {
-  }
-
+  const reviews = rows
+    .map((row, index) => coerceReviewRow(row, `${id}-review-${index + 1}`, userId))
+    .filter((review): review is WatchReview => review !== null);
+  const averageRating = reviews.length === 0
+    ? 0
+    : reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length;
 
   const userReview = userId
     ? reviews.find((review) => review.userId === userId) ?? null
@@ -421,7 +322,6 @@ export default async function WatchPage({ params }: WatchPageProps) {
       >
         <main className="mx-auto max-w-7xl px-6 py-8 md:px-12">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-          {}
           <div className="min-w-0 lg:col-span-2">
             <h1 className="text-xl text-neutral-300">{video.seriesTitle}</h1>
 
@@ -435,7 +335,6 @@ export default async function WatchPage({ params }: WatchPageProps) {
               autoplay={autoplay}
             />
 
-            {}
             <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
               <h2 className="text-2xl font-bold">
                 {video.episodeLabel && `${video.episodeLabel} - `}{video.episodeTitle}
@@ -453,7 +352,6 @@ export default async function WatchPage({ params }: WatchPageProps) {
               </div>
             </div>
 
-            {}
             <div className="mt-5">
               <WatchActions
                 videoId={video.id}
@@ -463,13 +361,11 @@ export default async function WatchPage({ params }: WatchPageProps) {
               />
             </div>
 
-            {}
             <p className="mt-6 whitespace-pre-line leading-relaxed text-neutral-400">
               {video.description}
             </p>
           </div>
 
-          {}
           <aside className="lg:sticky lg:top-20 lg:self-start">
             <section>
               {sectionKind === "next-same" && nextVideo ? (

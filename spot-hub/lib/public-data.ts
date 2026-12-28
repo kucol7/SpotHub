@@ -48,6 +48,19 @@ export async function getVideoRatings(videoIds?: string[]): Promise<Map<string, 
   return ratings;
 }
 
+export async function getPopularWatchCards() {
+  "use cache";
+  cacheLife({ revalidate: 60 });
+  const { data, error } = await createPublicClient().from("videos")
+    .select("id, season, episode, title, series_name, thumbnail_url, views_count")
+    .order("views_count", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(2);
+  if (error) throw error;
+  const ratings = await getVideoRatings(data.map(video => video.id));
+  return data.map(video => ({ ...video, rating: ratings.get(video.id)?.average_rating ?? 0 }));
+}
+
 async function getCatalogIds(): Promise<string[]> {
   "use cache";
   cacheLife({ revalidate: 60 });

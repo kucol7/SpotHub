@@ -44,6 +44,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "SpotHub" },
   openGraph: {
     type: "website",
+    url: "./",
     locale: "pl_PL",
     siteName: "SpotHub",
     title: "SpotHub",

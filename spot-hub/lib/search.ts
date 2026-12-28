@@ -1,55 +1,9 @@
 import Fuse from "fuse.js";
 import { SERIES_BY_SLUG } from "./series";
 
-export type SearchVideo = {
-  id: string;
-  series_name: string | null;
-  title: string | null;
-  season: number | null;
-  episode: number | null;
-  description: string | null;
-  thumbnail_url: string | null;
-  views_count: number | null;
-  created_at: string | null;
-  average_rating?: number;
-  rating_count?: number;
-};
+import { episodeOrder, normalizeSearch, popularity, type SearchResult, type SearchVideo } from "./search-utils";
 
-export type SearchResult = {
-  href: string;
-  title: string;
-  video: SearchVideo;
-} & ({ type: "video" } | { type: "series"; count: number; description: string });
-
-export function normalizeSearch(value: string | null) {
-  return (value ?? "").toLowerCase().replace(/ł/g, "l")
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .trim().replace(/\s+/g, " ");
-}
-
-function newestFirst(a: SearchVideo, b: SearchVideo) {
-  return (Date.parse(b.created_at ?? "") || 0) - (Date.parse(a.created_at ?? "") || 0);
-}
-
-function popularity(a: SearchVideo, b: SearchVideo) {
-  return (b.views_count ?? 0) - (a.views_count ?? 0) || newestFirst(a, b);
-}
-
-function episodeOrder({ video: a }: SearchResult, { video: b }: SearchResult) {
-  const missing = Number.MAX_SAFE_INTEGER;
-  return (a.season ?? missing) - (b.season ?? missing) ||
-    (a.episode ?? missing) - (b.episode ?? missing) || newestFirst(a, b);
-}
-
-export function resultLabel(result: SearchResult) {
-  if (result.type === "series") {
-    return `Serial · Liczba odcinków: ${result.count}`;
-  }
-  const { series_name, season, episode } = result.video;
-  const name = series_name?.trim();
-  if (!name) return "";
-  return season != null && episode != null ? `${name} S${season}E${episode}` : name;
-}
+export * from "./search-utils";
 
 export function createSearchIndex(videos: SearchVideo[]) {
   const results: SearchResult[] = [...videos].sort(popularity).map(video => ({
@@ -112,9 +66,10 @@ export function createSearchIndex(videos: SearchVideo[]) {
     shouldSort: false,
   });
 
-  function search(text: string) {
+  function search(text: string, { limit }: { limit?: number } = {}) {
+    const max = Math.floor(limit ?? Infinity);
     const query = normalizeSearch(text);
-    if (!query) return [];
+    if (!query || !(max > 0)) return [];
     const code = query.match(/^s(?:ezon )?(\d+)\s*(?:e|odcinek )(\d+)$/);
     const episodeNumber = query.match(/^odcinek (\d+)$/);
     const phrase = code ? `s${Number(code[1])}e${Number(code[2])}` :
@@ -122,10 +77,13 @@ export function createSearchIndex(videos: SearchVideo[]) {
     const matches = fuse.search(phrase);
     const exactId = matches.find(({ item }) => item.id === query);
     if (exactId && !/^\d+$/.test(query)) return [results[exactId.refIndex]];
-    const matchedNames = new Set(matches.flatMap(({ refIndex, item }) =>
-      results[refIndex].type === "series" ? [item.series_name] : []));
+    const matchedNames = new Set<string>();
+    for (const { refIndex, item } of matches) {
+      if (results[refIndex].type === "series") matchedNames.add(item.series_name);
+    }
 
-    const direct = matches.filter(({ refIndex, item }) => {
+    type Match = (typeof matches)[number];
+    function isDirect({ refIndex, item }: Match) {
       const result = results[refIndex];
       const { season, episode, series_name } = result.video;
       if (episodeNumber) return result.type === "video" && episode === Number(phrase);
@@ -136,9 +94,25 @@ export function createSearchIndex(videos: SearchVideo[]) {
       if (!matchedNames.has(name)) return true;
       if (name.includes(query)) return false;
       return [item.title, item.id, item.episode, item.description].some(field => field?.includes(query));
-    }).sort((a, b) => (a.score ?? 1) - (b.score ?? 1) ||
-      popularity(results[a.refIndex].video, results[b.refIndex].video))
-      .map(({ refIndex }) => results[refIndex]);
+    }
+    const compare = (a: Match, b: Match) => (a.score ?? 1) - (b.score ?? 1) ||
+      popularity(results[a.refIndex].video, results[b.refIndex].video);
+    let ranked: Match[];
+    if (max >= matches.length || max > 32) {
+      ranked = matches.filter(isDirect).sort(compare);
+      if (ranked.length > max) ranked.length = max;
+    } else {
+      ranked = [];
+      for (const match of matches) {
+        if (!isDirect(match)) continue;
+        const position = ranked.findIndex(other => compare(match, other) < 0);
+        if (position >= 0) ranked.splice(position, 0, match);
+        else if (ranked.length < max) ranked.push(match);
+        if (ranked.length > max) ranked.pop();
+      }
+    }
+    const direct = ranked.map(({ refIndex }) => results[refIndex]);
+    if (direct.length === max) return direct;
 
     const series = direct.filter(item => item.type === "series");
     if (!series.length) return direct;
@@ -150,6 +124,7 @@ export function createSearchIndex(videos: SearchVideo[]) {
         if (seen.has(episode.video.id)) continue;
         seen.add(episode.video.id);
         direct.push(episode);
+        if (direct.length === max) return direct;
       }
     }
     return direct;

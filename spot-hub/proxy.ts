@@ -2,7 +2,18 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const protectedPath = [
+    "/profile", "/profile/me", "/profile/edit", "/profile/catalog",
+    "/profile/watchlist", "/profile/security",
+  ].includes(pathname);
+  const hasSession = request.cookies.getAll().some(({ name }) =>
+    /^sb-.+-auth-token(?:\.\d+)?$/.test(name),
+  );
+  if (!hasSession && !protectedPath) return NextResponse.next();
+
   let supabaseResponse = NextResponse.next({ request });
+  const refreshHeaders = new Headers();
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -23,47 +34,26 @@ export async function proxy(request: NextRequest) {
             supabaseResponse.cookies.set(name, value, options),
           );
 
-          // Auth cookies nie mogą być cache'owane przez CDN / reverse proxy.
-          Object.entries(headers).forEach(([key, value]) =>
-            supabaseResponse.headers.set(key, value),
-          );
+          Object.entries(headers).forEach(([key, value]) => {
+            refreshHeaders.set(key, value);
+            supabaseResponse.headers.set(key, value);
+          });
         },
       },
     },
   );
 
-  // WAŻNE: nie umieszczaj żadnego kodu pomiędzy utworzeniem klienta
-  // a wywołaniem auth.getUser().
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname } = request.nextUrl;
-
-  // Chroni prywatne podstrony profilu przed niezalogowanymi.
-  // Publiczny profil użytkownika (/profile/[username]) pozostaje dostępny.
-  const PROTECTED_PROFILE_PATHS = [
-    "/profile",
-    "/profile/me",
-    "/profile/edit",
-    "/profile/catalog",
-    "/profile/watchlist",
-    "/profile/security",
-  ];
-
-  if (PROTECTED_PROFILE_PATHS.includes(pathname) && !user) {
+  if ((protectedPath && !user) || (user && pathname === "/login")) {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = `?next=${encodeURIComponent(pathname)}`;
-    return NextResponse.redirect(url);
-  }
-
-  // Zalogowanych użytkowników odsyła ze strony logowania na stronę główną.
-  if (user && pathname === "/login") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/";
-    url.search = "";
-    return NextResponse.redirect(url);
+    url.pathname = user ? "/" : "/login";
+    url.search = user ? "" : `?next=${encodeURIComponent(pathname)}`;
+    const redirect = NextResponse.redirect(url, { headers: refreshHeaders });
+    for (const cookie of supabaseResponse.cookies.getAll()) redirect.cookies.set(cookie);
+    return redirect;
   }
 
   return supabaseResponse;
@@ -71,6 +61,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|robots\\.txt$|manifest\\.webmanifest$|favicon\\.ico$|og-image\\.png$|api/search-index/?$|api/videos/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

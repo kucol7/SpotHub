@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import VideoThumbnail from "@/components/VideoThumbnail";
 import { useSearchParams } from "next/navigation";
@@ -8,8 +8,7 @@ import { Eye, Search, X } from "lucide-react";
 import { useSearchIndex } from "@/components/useSearchIndex";
 import StarRating from "@/components/StarRating";
 import WatchlistButton from "@/components/WatchlistButton";
-import { resultLabel, type SearchResult } from "@/lib/search";
-import { createClient } from "@/lib/supabase/client";
+import { resultLabel, type SearchResult } from "@/lib/search-utils";
 
 export default function SearchResults() {
   const query = useSearchParams().get("q") ?? "";
@@ -64,32 +63,6 @@ export default function SearchResults() {
 function Matches({ query }: { query: string }) {
   const index = useSearchIndex();
   const results = useMemo(() => index?.search(query) ?? [], [index, query]);
-  const [ratings, setRatings] = useState(new Map<string, number>());
-
-  useEffect(() => {
-    if (!index) return;
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      const ids = results.flatMap(item => item.type === "video" ? [item.video.id] : []);
-      const supabase = createClient();
-      for (let i = 0; i < ids.length && !controller.signal.aborted; i += 100) {
-        const { data } = await supabase.from("videos").select("id, thumbnail_url, reviews(rating)")
-          .in("id", ids.slice(i, i + 100)).abortSignal(controller.signal);
-        if (!data || controller.signal.aborted) return;
-        setRatings(previous => {
-          const next = new Map(previous);
-          const rows: { id: string; thumbnail_url: string | null; reviews: { rating: number | null }[] }[] = data;
-          for (const { id, reviews } of rows) {
-            const total = reviews.reduce((sum, review) => sum + (review.rating ?? 0), 0);
-            next.set(id, total / (reviews.length || 1));
-          }
-          return next;
-        });
-      }
-    }, 350);
-    return () => { clearTimeout(timer); controller.abort(); };
-  }, [index, results]);
-
   if (!index || !results.length) return (
     <p role="status" className="text-neutral-400 wrap-anywhere">
       {index === undefined ? "Ładowanie…" : index === null ? "Nie udało się pobrać filmów." : `Nie znaleziono wyników dla „${query}”`}
@@ -98,12 +71,13 @@ function Matches({ query }: { query: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      {results.map(item => <ResultCard key={item.href} item={item} rating={ratings.get(item.video.id)} />)}
+      {results.map(item => <ResultCard key={item.href} item={item} />)}
     </div>
   );
 }
 
-function ResultCard({ item, rating }: { item: SearchResult; rating?: number }) {
+function ResultCard({ item }: { item: SearchResult }) {
+  const rating = item.video.rating_count === 0 ? 0 : (item.video.average_rating ?? 0);
   const { video, title } = item;
   const label = resultLabel(item);
   const cardTitle = item.type === "video" && label ? `${label} - ${title}` : title;
@@ -115,12 +89,10 @@ function ResultCard({ item, rating }: { item: SearchResult; rating?: number }) {
         <div className="mt-1 flex items-center gap-4 text-xs text-neutral-400">
           {item.type === "series" ? <span className="text-[#cb6ce6]">{label}</span> : (
             <>
-              {rating !== undefined && (
-                <span className="flex items-center gap-1.5">
-                  <StarRating value={rating} size="sm" />
-                  <span className="font-medium">{rating.toFixed(1)}</span>
-                </span>
-              )}
+              <span className="flex items-center gap-1.5">
+                <StarRating value={rating} size="sm" />
+                <span className="font-medium">{rating.toFixed(1)}</span>
+              </span>
               <span className="flex items-center gap-1"><Eye className="h-3 w-3" /> {video.views_count ?? 0}</span>
               <WatchlistButton videoId={video.id} variant="card" />
             </>

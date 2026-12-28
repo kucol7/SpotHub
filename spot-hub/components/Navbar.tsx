@@ -17,14 +17,16 @@ import {
 } from "lucide-react";
 import { createClient } from "../lib/supabase/client";
 import { navLinks } from "../lib/categories";
+import { useUserLibrary } from "./user-library-context";
 import NavbarSearch from "./NavbarSearch";
 
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const [username, setUsername] = useState<string | null>(null);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { user, profile, authReady } = useUserLibrary();
+  const meta = user?.user_metadata?.username;
+  const username = profile?.username || (typeof meta === "string" && meta) || user?.email;
+  const avatarUrl = profile?.avatar_url;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const [navOpen, setNavOpen] = useState(false);
@@ -67,70 +69,10 @@ export default function Navbar() {
   async function handleLogout() {
     const supabase = createClient();
     await supabase.auth.signOut();
-    setUsername(null);
-    setAvatarUrl(null);
-    setLoading(false);
     setMenuOpen(false);
     router.refresh();
     router.push("/");
   }
-
-  useEffect(() => {
-    let mounted = true;
-    const supabase = createClient();
-
-    supabase.auth
-      .getUser()
-      .then(async ({ data: { user } }) => {
-        if (!mounted) return;
-
-        if (!user) {
-          setUsername(null);
-          setAvatarUrl(null);
-          setLoading(false);
-          return;
-        }
-
-        const metaUsername = user.user_metadata?.username;
-        const fallbackUsername =
-          typeof metaUsername === "string" && metaUsername
-            ? metaUsername
-            : null;
-
-        let profileUsername: string | null = null;
-        let profileAvatarUrl: string | null = null;
-
-        try {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("username, avatar_url")
-            .eq("id", user.id)
-            .maybeSingle();
-
-          profileUsername = profile?.username ?? null;
-          profileAvatarUrl = profile?.avatar_url ?? null;
-        } catch {}
-
-        if (mounted) {
-          setUsername(
-            fallbackUsername ?? profileUsername ?? user.email ?? null,
-          );
-          setAvatarUrl(profileAvatarUrl);
-          setLoading(false);
-        }
-      })
-      .catch(() => {
-        if (mounted) {
-          setUsername(null);
-          setAvatarUrl(null);
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   return (
     <nav className="sticky top-0 z-50 flex items-center justify-between border-b border-white/5 bg-neutral-950/80 px-3 py-4 backdrop-blur-md sm:px-6 md:px-12">
@@ -153,6 +95,7 @@ export default function Navbar() {
             width={150}
             height={40}
             className="h-10 w-auto object-contain"
+            unoptimized
             priority
           />
         </Link>
@@ -177,7 +120,7 @@ export default function Navbar() {
       </div>
       <div className="flex shrink-0 items-center gap-3 sm:gap-5">
         <NavbarSearch />
-        {loading ? null : username ? (
+        {!authReady ? null : user ? (
           <div className="relative" ref={menuRef}>
             <button
               type="button"

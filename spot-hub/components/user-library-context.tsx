@@ -2,15 +2,25 @@
 
 import {
   createContext,
+  Suspense,
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import type { User } from "@supabase/supabase-js";
+import { usePathname } from "next/navigation";
 import { createClient } from "../lib/supabase/client";
 
+type Profile = { username: string | null; avatar_url: string | null };
+
 type UserLibraryContextValue = {
+  user: User | null;
+  profile: Profile | null;
+  authReady: boolean;
+  refreshProfile: () => Promise<void>;
   userId: string | null;
   ready: boolean;
   isWatched: (videoId: string) => boolean;
@@ -20,6 +30,10 @@ type UserLibraryContextValue = {
 };
 
 const UserLibraryContext = createContext<UserLibraryContextValue>({
+  user: null,
+  profile: null,
+  authReady: false,
+  refreshProfile: async () => {},
   userId: null,
   ready: false,
   isWatched: () => false,
@@ -47,90 +61,113 @@ function rowsToIdSet(rows: IdRow[] | null | undefined): Set<string> {
   return result;
 }
 
+function LibraryLoader({ load }: { load: () => void }) {
+  const pathname = usePathname();
+  const needsLibrary = ["/", "/all", "/search"].includes(pathname) ||
+    pathname.startsWith("/category/") || pathname.startsWith("/watch/") ||
+    (pathname.startsWith("/profile/") &&
+      !["/profile/security", "/profile/edit", "/profile/settings"].includes(pathname));
+  useEffect(() => {
+    if (needsLibrary) load();
+  }, [needsLibrary, load]);
+  return null;
+}
+
 export function UserLibraryProvider({ children }: { children: ReactNode }) {
-  const [userId, setUserId] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const userId = user?.id ?? null;
+  const [authReady, setAuthReady] = useState(false);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [watchedIds, setWatchedIds] = useState<Set<string>>(new Set());
   const [watchlistIds, setWatchlistIds] = useState<Set<string>>(new Set());
-  const [sessionVersion, setSessionVersion] = useState(0);
+  const currentId = useRef<string | null>(null);
+  const profileRequest = useRef(0);
+  const pending = useRef<{
+    watched: Map<string, boolean>;
+    watchlist: Map<string, boolean>;
+  } | null>(null);
 
-  useEffect(() => {
-    function handleLogin() {
-      setReady(false);
-      setSessionVersion((version) => version + 1);
+  const refreshProfile = useCallback(async () => {
+    const id = currentId.current;
+    if (!id) return;
+    const request = ++profileRequest.current;
+    try {
+      const { data, error } = await createClient().from("profiles")
+        .select("username, avatar_url").eq("id", id).maybeSingle<Profile>();
+      if (!error && request === profileRequest.current) setProfile(data);
+    } catch {
+      return;
     }
-    window.addEventListener("spot-hub:login", handleLogin);
-    return () => window.removeEventListener("spot-hub:login", handleLogin);
   }, []);
 
   useEffect(() => {
-    let mounted = true;
     const supabase = createClient();
-
-    async function load() {
-      let currentUserId: string | null = null;
-
-      try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        currentUserId = user?.id ?? null;
-      } catch {
-        currentUserId = null;
-      }
-
-      if (!mounted) {
-        return;
-      }
-
-      if (!currentUserId) {
-        setUserId(null);
+    let version = 0;
+    function update(next: User | null) {
+      const id = next?.id ?? null;
+      if (currentId.current !== id) {
+        currentId.current = id;
+        profileRequest.current += 1;
+        pending.current = null;
+        setProfile(null);
+        setLoaded(false);
         setWatchedIds(new Set());
         setWatchlistIds(new Set());
-        setReady(true);
-        return;
       }
-
-      setUserId(currentUserId);
-
-      let watchedRows: IdRow[] | null = null;
-      let watchlistRows: IdRow[] | null = null;
-
-      try {
-        const { data } = await supabase
-          .from("watched_history")
-          .select("video_id")
-          .eq("user_id", currentUserId);
-        watchedRows = (data as IdRow[] | null) ?? null;
-      } catch {
-        watchedRows = null;
-      }
-
-      try {
-        const { data } = await supabase
-          .from("watchlist")
-          .select("video_id")
-          .eq("user_id", currentUserId);
-        watchlistRows = (data as IdRow[] | null) ?? null;
-      } catch {
-        watchlistRows = null;
-      }
-
-      if (!mounted) {
-        return;
-      }
-
-      setWatchedIds(rowsToIdSet(watchedRows));
-      setWatchlistIds(rowsToIdSet(watchlistRows));
-      setReady(true);
+      setUser(next);
+      setAuthReady(true);
     }
-
-    load();
-
+    async function handleLogin() {
+      const request = ++version;
+      const { data } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+      if (request === version) update(data.user);
+    }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      version += 1;
+      update(session?.user ?? null);
+      if (event === "USER_UPDATED") void Promise.resolve().then(refreshProfile);
+    });
+    window.addEventListener("spot-hub:login", handleLogin);
     return () => {
-      mounted = false;
+      version += 1;
+      profileRequest.current += 1;
+      pending.current = null;
+      subscription.unsubscribe();
+      window.removeEventListener("spot-hub:login", handleLogin);
     };
-  }, [sessionVersion]);
+  }, [refreshProfile]);
+
+  useEffect(() => {
+    if (userId) void refreshProfile();
+  }, [userId, refreshProfile]);
+
+  const ensureLibraryLoaded = useCallback(() => {
+    if (!userId || userId !== currentId.current || loaded || pending.current) return;
+    const request = { watched: new Map<string, boolean>(), watchlist: new Map<string, boolean>() };
+    pending.current = request;
+    const supabase = createClient();
+    async function readIds(table: string, id: string) {
+      try {
+        const { data } = await supabase.from(table).select("video_id").eq("user_id", id);
+        return rowsToIdSet(data);
+      } catch {
+        return new Set<string>();
+      }
+    }
+    void Promise.all([
+      readIds("watched_history", userId),
+      readIds("watchlist", userId),
+    ]).then(([watched, watchlist]) => {
+      if (request !== pending.current) return;
+      pending.current = null;
+      request.watched.forEach((value, id) => value ? watched.add(id) : watched.delete(id));
+      request.watchlist.forEach((value, id) => value ? watchlist.add(id) : watchlist.delete(id));
+      setWatchedIds(watched);
+      setWatchlistIds(watchlist);
+      setLoaded(true);
+    });
+  }, [userId, loaded]);
 
   const isWatched = useCallback(
     (videoId: string) => watchedIds.has(videoId),
@@ -143,6 +180,8 @@ export function UserLibraryProvider({ children }: { children: ReactNode }) {
   );
 
   const setWatched = useCallback((videoId: string, watched: boolean) => {
+    if (!userId || userId !== currentId.current) return;
+    pending.current?.watched.set(videoId, watched);
     setWatchedIds((prev) => {
       const next = new Set(prev);
       if (watched) {
@@ -152,9 +191,11 @@ export function UserLibraryProvider({ children }: { children: ReactNode }) {
       }
       return next;
     });
-  }, []);
+  }, [userId]);
 
   const setInWatchlist = useCallback((videoId: string, inWatchlist: boolean) => {
+    if (!userId || userId !== currentId.current) return;
+    pending.current?.watchlist.set(videoId, inWatchlist);
     setWatchlistIds((prev) => {
       const next = new Set(prev);
       if (inWatchlist) {
@@ -164,11 +205,15 @@ export function UserLibraryProvider({ children }: { children: ReactNode }) {
       }
       return next;
     });
-  }, []);
+  }, [userId]);
 
   const value: UserLibraryContextValue = {
+    user,
+    profile,
+    authReady,
+    refreshProfile,
     userId,
-    ready,
+    ready: authReady && (!userId || loaded),
     isWatched,
     isInWatchlist,
     setWatched,
@@ -177,6 +222,9 @@ export function UserLibraryProvider({ children }: { children: ReactNode }) {
 
   return (
     <UserLibraryContext.Provider value={value}>
+      <Suspense fallback={null}>
+        <LibraryLoader load={ensureLibraryLoaded} />
+      </Suspense>
       {children}
     </UserLibraryContext.Provider>
   );

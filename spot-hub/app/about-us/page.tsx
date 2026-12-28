@@ -1,16 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
 import Navbar from "../../components/Navbar";
 import SupporterAvatar from "../../components/SupporterAvatar";
-import { createClient } from "../../lib/supabase/server";
-import { readSupporters } from "../../lib/supporters";
+import { getPublicSupporters } from "@/lib/public-data";
 
-export const instant = false;
 export const metadata = { title: "O nas" };
-
-type ProfileRow = {
-  username: string | null;
-  avatar_url: string | null;
-};
 
 const amountFormatter = new Intl.NumberFormat("pl-PL", {
   minimumFractionDigits: 2,
@@ -22,37 +16,19 @@ function formatAmount(amount: number): string {
 }
 
 export default async function ONasPage() {
-  const supporters = await readSupporters();
-
-  const supabase = await createClient();
-  const { data: profileRows, error: profilesError } = await supabase
-    .from("profiles")
-    .select("username, avatar_url");
-
-  const profilesByUsername = new Map<
-    string,
-    { username: string; avatar_url: string | null }
-  >();
-
-  if (!profilesError && Array.isArray(profileRows)) {
-    for (const row of profileRows as ProfileRow[]) {
-      if (typeof row.username !== "string" || !row.username) continue;
-      profilesByUsername.set(row.username.toLowerCase(), {
-        username: row.username,
-        avatar_url:
-          typeof row.avatar_url === "string" ? row.avatar_url : null,
-      });
-    }
-  }
+  const supporters = await getPublicSupporters();
 
   return (
     <div className="min-h-screen bg-neutral-950 font-sans text-white">
       <Navbar />
 
       <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
-        <img
+        <Image
+          unoptimized
           src="/logo.png"
           alt="SpotHub"
+          width={2400}
+          height={1000}
           loading="eager"
           className="mx-auto h-20 w-auto object-contain sm:h-28"
         />
@@ -90,7 +66,7 @@ export default async function ONasPage() {
         ) : (
           <ul className="space-y-3">
             {supporters.map((entry, index) => {
-              const profile = profilesByUsername.get(entry.username.toLowerCase());
+              const profile = entry.profile;
               const amount = formatAmount(entry.amount);
 
               if (profile) {

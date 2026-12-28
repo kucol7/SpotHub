@@ -26,7 +26,7 @@ export default function NotFound() {
               Strona główna
             </Link>
             <Link
-              href="/wszystkie-filmy"
+              href="/all"
               className="inline-flex items-center justify-center gap-2 rounded-full border border-white/10 bg-neutral-800 px-5 py-3 transition-colors hover:bg-neutral-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-400"
             >
               <Film className="size-5" aria-hidden="true" />

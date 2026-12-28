@@ -1,4 +1,5 @@
-import { createClient } from "@supabase/supabase-js";
+import { createPublicClient } from "@/lib/supabase/public";
+import { getVideoRatings } from "@/lib/public-data";
 import { cacheLife } from "next/cache";
 import { connection } from "next/server";
 import type { SearchVideo } from "@/lib/search";
@@ -7,11 +8,7 @@ async function loadVideos() {
   "use cache";
   cacheLife({ revalidate: 60 });
 
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { auth: { persistSession: false, autoRefreshToken: false } },
-  );
+  const supabase = createPublicClient();
   const videos: SearchVideo[] = [];
   const size = 500;
   for (;;) {
@@ -22,8 +19,14 @@ async function loadVideos() {
       .range(videos.length, videos.length + size - 1);
     if (error) throw error;
     videos.push(...data);
-    if (data.length < size) return videos;
+    if (data.length < size) break;
   }
+  const ratings = await getVideoRatings();
+  return videos.map(video => ({
+    ...video,
+    average_rating: ratings.get(video.id)?.average_rating ?? 0,
+    rating_count: ratings.get(video.id)?.rating_count ?? 0,
+  }));
 }
 
 export async function GET() {

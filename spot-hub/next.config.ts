@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingIncludes: {
     "/api/spotle": ["./data/polish-5-letter-words.txt"],
-    "/o-nas": ["./data/wspierajacy.txt"],
+    "/about-us": ["./data/wspierajacy.txt"],
   },
   cacheComponents: true,
   partialPrefetching: true,

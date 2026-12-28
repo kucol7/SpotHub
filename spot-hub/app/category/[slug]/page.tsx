@@ -6,10 +6,9 @@ import { Eye, Film } from "lucide-react";
 import Navbar from "../../../components/Navbar";
 import StarRating from "../../../components/StarRating";
 import WatchlistButton from "../../../components/WatchlistButton";
-import { createClient } from "../../../lib/supabase/server";
+import { Suspense } from "react";
+import { getCategoryVideos, type PublicVideo } from "@/lib/public-data";
 import { getSeriesBySlug } from "../../../lib/series";
-
-export const instant = false;
 
 type CategoryPageProps = { params: Promise<{ slug: string }> };
 
@@ -25,33 +24,6 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
   };
 }
 
-type ReviewRatingRow = {
-  rating: number | null;
-};
-
-type VideoRow = {
-  id: string;
-  season: number | null;
-  episode: number | null;
-  title: string | null;
-  description: string | null;
-  thumbnail_url: string | null;
-  views_count: number | null;
-  reviews: ReviewRatingRow[] | null;
-};
-
-function averageRating(reviews: ReviewRatingRow[] | null | undefined): number {
-  if (!reviews || reviews.length === 0) {
-    return 0;
-  }
-  const total = reviews.reduce(
-    (sum, review) =>
-      sum + (typeof review?.rating === "number" ? review.rating : 0),
-    0,
-  );
-  return total / reviews.length;
-}
-
 function formatEpisodeLabel(
   season: number | null,
   episode: number | null,
@@ -62,7 +34,15 @@ function formatEpisodeLabel(
   return `S${season}E${episode}`;
 }
 
-export default async function CategoryPage({ params }: CategoryPageProps) {
+export default function CategoryPage({ params }: CategoryPageProps) {
+  return (
+    <Suspense fallback={<p role="status">Ładowanie kategorii…</p>}>
+      <CategoryContent params={params} />
+    </Suspense>
+  );
+}
+
+async function CategoryContent({ params }: CategoryPageProps) {
   const { slug } = await params;
   const series = getSeriesBySlug(slug);
 
@@ -70,23 +50,9 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
     notFound();
   }
 
-  const supabase = await createClient();
-
   const isStandalone = slug === "inne";
-  const query = supabase
-    .from("videos")
-    .select("id, season, episode, title, description, thumbnail_url, views_count, reviews(rating)")
-    .order("season", { ascending: true })
-    .order("episode", { ascending: true });
-
-  const { data, error } = await (isStandalone
-    ? query.is("series_name", null).order("created_at", { ascending: false })
-    : query.ilike("series_name", series.seriesName));
-
-  const videos: VideoRow[] =
-    !error && Array.isArray(data) ? (data as VideoRow[]) : [];
-
-  const seasons = new Map<number | null, VideoRow[]>();
+  const videos = await getCategoryVideos(isStandalone ? null : series.seriesName);
+  const seasons = new Map<number | null, PublicVideo[]>();
   for (const video of videos) {
     const key = isStandalone ? null : video.season;
     const bucket = seasons.get(key);
@@ -137,7 +103,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
 
               <div className="flex flex-col gap-6">
                 {seasonVideos.map((video) => {
-                  const rating = averageRating(video.reviews);
+                  const rating = video.average_rating;
                   const views =
                     typeof video.views_count === "number" ? video.views_count : 0;
                   const label = formatEpisodeLabel(seasonNumber, video.episode);

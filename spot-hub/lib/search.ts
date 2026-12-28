@@ -11,6 +11,8 @@ export type SearchVideo = {
   thumbnail_url: string | null;
   views_count: number | null;
   created_at: string | null;
+  average_rating?: number;
+  rating_count?: number;
 };
 
 export type SearchResult = {

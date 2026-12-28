@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "SpotHub",
     short_name: "SpotHub",
-    description: "Prywatna platforma VOD MiMiMi Studio.",
+    description: "Oglądaj filmy MiMiMi Studio",
     start_url: "/",
     scope: "/",
     display: "standalone",

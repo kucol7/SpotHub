@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import Navbar from "../../components/Navbar";
-export const metadata = { title: "Polityka Prywatności | SpotHub" };
+export const metadata = { title: "Polityka Prywatności" };
 
 export default function PolitykaPrywatnosciPage() {
   return (

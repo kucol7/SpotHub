@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Navbar from "@/components/Navbar";
 import SearchResults from "./SearchResults";
+
+export const metadata: Metadata = {
+  title: "Wyszukiwarka",
+  description: "Znajdź filmy i odcinki seriali w katalogu SpotHub.",
+};
 
 export default function SearchPage() {
   return (

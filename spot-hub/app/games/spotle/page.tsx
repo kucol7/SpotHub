@@ -5,7 +5,7 @@ import Navbar from "../../../components/Navbar";
 import { createClient } from "../../../lib/supabase/server";
 import Game from "./Game";
 
-export const metadata = { title: "Spotle | SpotHub" };
+export const metadata = { title: "Spotle" };
 
 async function Session() {
   const db = await createClient();

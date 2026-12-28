@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import VideoThumbnail from "@/components/VideoThumbnail";
 import { notFound } from "next/navigation";
@@ -9,7 +10,20 @@ import { createClient } from "../../../lib/supabase/server";
 import { getSeriesBySlug } from "../../../lib/series";
 
 export const instant = false;
-export const metadata = { title: "{series_name} | SpotHub" };
+
+type CategoryPageProps = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const series = getSeriesBySlug(slug);
+  if (!series) return { title: "Nie znaleziono kategorii" };
+  return {
+    title: series.title,
+    description: slug === "inne"
+      ? series.description
+      : `Oglądaj odcinki serialu „${series.title}” na SpotHub.`,
+  };
+}
 
 type ReviewRatingRow = {
   rating: number | null;
@@ -48,11 +62,7 @@ function formatEpisodeLabel(
   return `S${season}E${episode}`;
 }
 
-export default async function CategoryPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function CategoryPage({ params }: CategoryPageProps) {
   const { slug } = await params;
   const series = getSeriesBySlug(slug);
 

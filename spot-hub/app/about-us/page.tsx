@@ -5,7 +5,7 @@ import { createClient } from "../../lib/supabase/server";
 import { readSupporters } from "../../lib/supporters";
 
 export const instant = false;
-export const metadata = { title: "O nas | SpotHub" };
+export const metadata = { title: "O nas" };
 
 type ProfileRow = {
   username: string | null;

@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import Navbar from "../../components/Navbar";
+
+export const metadata: Metadata = {
+  title: "Regulamin",
+  description: "Poznaj zasady korzystania z platformy SpotHub.",
+};
 
 export default function RegulaminPage() {
   return (

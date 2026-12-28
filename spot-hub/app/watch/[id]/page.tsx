@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import VideoThumbnail from "@/components/VideoThumbnail";
 import VideoPlayer from "@/components/VideoPlayer";
@@ -162,37 +164,93 @@ function renderCard(video: CardVideo, includeSeries: boolean) {
   );
 }
 
-export default async function WatchPage({ params }: WatchPageProps) {
-  const { id } = await params;
-  const supabase = await createClient();
+const getWatchClient = cache(createClient);
 
-  let video: WatchVideo | null = null;
-  let videoUrl = "";
-  let autoplay: boolean | null = null;
-  let videoSeason: number | null = null;
-  let nextEpisodeId: string | null = null;
+const getWatchVideo = cache(async (id: string) => {
+  const supabase = await getWatchClient();
   try {
     const { data, error } = await supabase
       .from("videos")
-      .select("*")
+      .select(
+        "id, title, description, series_name, season, episode, thumbnail_url, views_count, video_url, next_episode_id",
+      )
       .eq("id", id)
       .maybeSingle();
-    if (!error && data) {
-      video = coerceVideoRow(data, id);
-      const raw = data as Record<string, unknown>;
-      videoUrl = typeof raw.video_url === "string" ? raw.video_url.trim() : "";
-      videoSeason = toNumber(raw.season);
-      const rawNextEpisodeId = raw.next_episode_id;
-      nextEpisodeId =
-        typeof rawNextEpisodeId === "string" && rawNextEpisodeId
-          ? rawNextEpisodeId
-          : null;
-    }
+    if (error || !data) return null;
+    const video = coerceVideoRow(data, id);
+    if (!video) return null;
+    return {
+      video,
+      videoUrl: typeof data.video_url === "string" ? data.video_url.trim() : "",
+      videoSeason: toNumber(data.season),
+      nextEpisodeId: typeof data.next_episode_id === "string" && data.next_episode_id
+        ? data.next_episode_id
+        : null,
+    };
   } catch {
+    return null;
   }
-  if (!video) {
+});
+
+function formatWatchTitle(video: WatchVideo) {
+  return video.episodeLabel
+    ? `${video.seriesTitle} ${video.episodeLabel} - ${video.episodeTitle}`
+    : video.episodeTitle;
+}
+
+function formatDescription(text: string, title: string) {
+  const normalized = text.trim().replace(/\s+/g, " ");
+  if (!normalized) return `Oglądaj „${title}” na SpotHub.`;
+  if (normalized.length <= 160) return normalized;
+  const boundary = normalized.lastIndexOf(" ", 159);
+  return `${normalized.slice(0, boundary > 0 ? boundary : 159)}…`;
+}
+
+export async function generateMetadata({ params }: WatchPageProps): Promise<Metadata> {
+  const { id } = await params;
+  const result = await getWatchVideo(id);
+  if (!result) {
+    return {
+      title: "Nie znaleziono filmu",
+      description: "Ten materiał nie istnieje lub został usunięty.",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const { video } = result;
+  const formattedTitle = formatWatchTitle(video);
+  const title = `${formattedTitle} | SpotHub`;
+  const description = formatDescription(video.description, formattedTitle);
+  return {
+    title: formattedTitle,
+    description,
+    openGraph: {
+      type: video.episodeLabel ? "video.episode" : "video.movie",
+      locale: "pl_PL",
+      siteName: "SpotHub",
+      title,
+      description,
+      url: `/watch/${encodeURIComponent(video.id)}`,
+      images: [{ url: "/og-image.png", width: 1200, height: 630, alt: formattedTitle }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ["/og-image.png"],
+    },
+  };
+}
+
+export default async function WatchPage({ params }: WatchPageProps) {
+  const { id } = await params;
+  const result = await getWatchVideo(id);
+  if (!result) {
     notFound();
   }
+  const { video, videoUrl, videoSeason, nextEpisodeId } = result;
+  const supabase = await getWatchClient();
+  let autoplay: boolean | null = null;
 
   let userId: string | null = null;
   try {
@@ -371,7 +429,7 @@ export default async function WatchPage({ params }: WatchPageProps) {
               key={video.id}
               videoUrl={videoUrl}
               thumbnail={video.thumbnailUrl}
-              title={video.episodeLabel ? `${video.seriesTitle} ${video.episodeLabel} - ${video.episodeTitle}` : video.episodeTitle}
+              title={formatWatchTitle(video)}
               nextEpisodeId={nextEpisodeId}
               nextTitle={nextVideo?.title}
               autoplay={autoplay}

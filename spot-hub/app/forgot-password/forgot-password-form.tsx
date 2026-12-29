@@ -4,13 +4,11 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import {
-  AlertCircle,
   ArrowLeft,
-  CheckCircle2,
-  KeyRound,
   Loader2,
   Mail,
 } from "lucide-react";
+import { feedback, field, focus, icon, Notice, panel, primary } from "@/components/ProfilePageUI";
 import { createClient } from "../../lib/supabase/client";
 
 type ForgotPasswordFormProps = {
@@ -72,23 +70,20 @@ export function ForgotPasswordForm({ initialEmail }: ForgotPasswordFormProps) {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-neutral-950 p-4 text-white">
-      <div className="relative w-full max-w-md">
+    <div className="flex min-h-dvh items-center justify-center bg-sh-page p-4 text-sh-text">
+      <div className="mx-auto w-full max-w-md">
         <Link
           href="/login"
-          className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-neutral-400 transition hover:text-white"
+          className={`mb-6 inline-flex items-center gap-2 text-sm font-medium text-sh-secondary hover:text-sh-text ${focus} ${feedback}`}
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft {...icon} />
           Wróć do logowania
         </Link>
 
-        <div className="rounded-2xl border border-neutral-800 bg-neutral-900/80 p-8 shadow-2xl backdrop-blur">
+        <div className={panel}>
           <div className="flex flex-col items-center text-center">
-            <div className="mb-4 rounded-full bg-purple-500/10 p-4">
-              <KeyRound className="h-8 w-8 text-purple-500" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight">Zresetuj hasło</h1>
-            <p className="mt-2 text-sm text-neutral-400">
+            <h1 className="text-2xl font-medium">Zresetuj hasło</h1>
+            <p className="mt-2 text-sm text-sh-secondary">
               Podaj adres e-mail, na który wyślemy link do resetowania hasła
             </p>
           </div>
@@ -97,12 +92,12 @@ export function ForgotPasswordForm({ initialEmail }: ForgotPasswordFormProps) {
             <div className="space-y-2">
               <label
                 htmlFor="email"
-                className="text-sm font-medium text-neutral-300"
+                className="block text-xs font-normal text-sh-secondary"
               >
                 Adres e-mail
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" />
+                <Mail {...icon} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sh-muted" />
                 <input
                   id="email"
                   type="email"
@@ -110,39 +105,33 @@ export function ForgotPasswordForm({ initialEmail }: ForgotPasswordFormProps) {
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="email"
                   required
-                  className="w-full rounded-lg border border-neutral-700 bg-neutral-800 p-3 pl-11 text-white placeholder-neutral-500 outline-none transition focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
+                  className={`${field} h-11 pr-3`}
                 />
               </div>
             </div>
 
             {error && (
-              <div className="flex items-start gap-3 rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">
-                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
-                <span>{error}</span>
-              </div>
+              <Notice error>{error}</Notice>
             )}
 
             {success && (
-              <div className="flex items-start gap-3 rounded-lg border border-green-500/20 bg-green-500/10 p-3 text-sm text-green-400">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
-                <span>{success}</span>
-              </div>
+              <Notice>{success}</Notice>
             )}
 
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-purple-600 py-3 font-semibold text-white transition hover:bg-purple-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              className={`w-full ${primary}`}
             >
-              {loading && <Loader2 className="h-5 w-5 animate-spin" />}
+              {loading && <Loader2 {...icon} className="animate-spin motion-reduce:animate-none" />}
               Wyślij link do resetowania hasła
             </button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-neutral-400">
+          <p className="mt-6 text-center text-sm text-sh-secondary">
             <Link
               href="/login"
-              className="font-semibold text-purple-500 transition hover:text-purple-400"
+              className={`font-medium text-purple-500 hover:text-purple-400 ${focus} ${feedback}`}
             >
               Wróć do logowania
             </Link>

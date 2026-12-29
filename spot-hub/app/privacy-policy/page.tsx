@@ -1,27 +1,28 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { feedback, focus, heading, icon, secondary } from "@/components/ProfilePageUI";
 import Navbar from "../../components/Navbar";
 export const metadata = { title: "Polityka Prywatności" };
 
 export default function PolitykaPrywatnosciPage() {
   return (
-    <div className="min-h-screen bg-neutral-950 font-sans text-white">
+    <div className="min-h-screen bg-sh-page text-sh-text">
       <Navbar />
 
-      <main className="mx-auto max-w-4xl px-4 py-12">
+      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
         <Link
           href="/"
-          className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-neutral-400 transition hover:text-white"
+          className={`mb-8 inline-flex items-center gap-2 text-sm font-medium text-sh-secondary hover:text-sh-text ${focus} ${feedback}`}
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft {...icon} />
           Wróć na stronę główną
         </Link>
 
         <header className="mb-8">
-          <h1 className="text-3xl font-bold text-white md:text-4xl">
+          <h1 className={heading}>
             Polityka prywatności SpotHub
           </h1>
-          <p className="mt-3 text-sm font-medium text-purple-400">
+          <p className="mt-3 text-sm tabular-nums text-sh-muted">
             Ostatnia aktualizacja: 10 grudnia 2026 r.
           </p>
         </header>
@@ -29,41 +30,41 @@ export default function PolitykaPrywatnosciPage() {
         <nav className="mb-8 flex flex-wrap gap-3">
           <Link
             href="/terms-of-service"
-            className="rounded-lg border border-zinc-800 px-4 py-2 text-sm font-medium text-neutral-300 transition hover:bg-neutral-900 hover:text-white"
+            className={secondary}
           >
             Regulamin serwisu
           </Link>
-          <span className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white">
+          <span aria-current="page" className="inline-flex min-h-11 items-center rounded-lg bg-purple-500 px-4 py-2 text-sm font-semibold text-sh-page">
             Polityka prywatności
           </span>
         </nav>
 
         <div>
-          <section className="border-b border-zinc-800 py-8 first:pt-0">
-            <h2 className="text-xl font-semibold text-white">
+          <section className="border-b border-sh-line py-8 first:pt-0">
+            <h2 className="text-xl font-medium text-sh-text">
               § 1. Administrator Danych Osobowych
             </h2>
             <div className="mt-4 space-y-4">
-              <p className="leading-relaxed text-zinc-300">
+              <p className="text-base leading-relaxed text-sh-secondary">
                 Administratorem Twoich danych osobowych przetwarzanych w
                 związku z korzystaniem z serwisu SpotHub (
                 <a
                   href="https://spothub.pl"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-purple-400 transition hover:text-purple-300"
+                  className={`wrap-anywhere text-sh-text underline underline-offset-4 hover:text-purple-400 ${focus} ${feedback}`}
                 >
                   https://spothub.pl
                 </a>
                 ) jest właściciel serwisu Paweł Szczerba (osoba prywatna).
               </p>
-              <p className="leading-relaxed text-zinc-300">
+              <p className="text-base leading-relaxed text-sh-secondary">
                 We wszystkich sprawach dotyczących ochrony danych osobowych
                 oraz realizacji przysługujących Ci praw możesz skontaktować się
                 z Administratorem pod adresem e-mail:{" "}
                 <a
                   href="mailto:kontakt@spothub.pl"
-                  className="text-purple-400 transition hover:text-purple-300"
+                  className={`wrap-anywhere text-sh-text underline underline-offset-4 hover:text-purple-400 ${focus} ${feedback}`}
                 >
                   kontakt@spothub.pl
                 </a>
@@ -72,21 +73,21 @@ export default function PolitykaPrywatnosciPage() {
             </div>
           </section>
 
-          <section className="border-b border-zinc-800 py-8">
-            <h2 className="text-xl font-semibold text-white">
+          <section className="border-b border-sh-line py-8">
+            <h2 className="text-xl font-medium text-sh-text">
               § 2. Zakres, cele i podstawy prawne przetwarzania danych
             </h2>
             <div className="mt-4 space-y-4">
-              <p className="leading-relaxed text-zinc-300">
+              <p className="text-base leading-relaxed text-sh-secondary">
                 Podanie danych osobowych jest dobrowolne, lecz niezbędne do
                 założenia Konta i korzystania z funkcji społecznościowych
                 Serwisu.
               </p>
-              <p className="leading-relaxed text-zinc-300">
+              <p className="text-base leading-relaxed text-sh-secondary">
                 Twoje dane przetwarzamy w następujących celach i na
                 następujących podstawach prawnych:
               </p>
-              <ul className="list-disc space-y-2 pl-6 leading-relaxed text-zinc-300">
+              <ul className="list-disc space-y-2 pl-6 text-base leading-relaxed text-sh-secondary">
                 <li>
                   Założenie i obsługa Konta, uwierzytelnianie (w tym
                   resetowanie hasła), publikacja recenzji, polubień oraz listy
@@ -111,17 +112,17 @@ export default function PolitykaPrywatnosciPage() {
             </div>
           </section>
 
-          <section className="border-b border-zinc-800 py-8">
-            <h2 className="text-xl font-semibold text-white">
+          <section className="border-b border-sh-line py-8">
+            <h2 className="text-xl font-medium text-sh-text">
               § 3. Odbiorcy danych i przekazywanie danych poza EOG
             </h2>
             <div className="mt-4 space-y-4">
-              <p className="leading-relaxed text-zinc-300">
+              <p className="text-base leading-relaxed text-sh-secondary">
                 W celu zapewnienia prawidłowego działania Serwisu Twoje dane
                 mogą być powierzane zaufanym dostawcom usług technologicznych
                 (podmiotom przetwarzającym):
               </p>
-              <ul className="list-disc space-y-2 pl-6 leading-relaxed text-zinc-300">
+              <ul className="list-disc space-y-2 pl-6 text-base leading-relaxed text-sh-secondary">
                 <li>
                   Supabase Inc. – utrzymanie bazy danych, przechowywanie profili
                   i recenzji oraz obsługa logowania,
@@ -144,7 +145,7 @@ export default function PolitykaPrywatnosciPage() {
                   usługi Gravatar).
                 </li>
               </ul>
-              <p className="leading-relaxed text-zinc-300">
+              <p className="text-base leading-relaxed text-sh-secondary">
                 W związku z korzystaniem z infrastruktury chmurowej (m.in.
                 Supabase, Vercel, Resend) dane mogą być przetwarzane na
                 serwerach zlokalizowanych poza Europejskim Obszarem Gospodarczym
@@ -156,17 +157,17 @@ export default function PolitykaPrywatnosciPage() {
             </div>
           </section>
 
-          <section className="border-b border-zinc-800 py-8">
-            <h2 className="text-xl font-semibold text-white">
+          <section className="border-b border-sh-line py-8">
+            <h2 className="text-xl font-medium text-sh-text">
               § 4. Okres przechowywania danych
             </h2>
             <div className="mt-4 space-y-4">
-              <p className="leading-relaxed text-zinc-300">
+              <p className="text-base leading-relaxed text-sh-secondary">
                 Dane powiązane z Kontem Użytkownika (adres e-mail, nazwa
                 użytkownika, recenzje, polubienia, ulubione filmy) są
                 przechowywane przez cały okres posiadania Konta w Serwisie.
               </p>
-              <p className="leading-relaxed text-zinc-300">
+              <p className="text-base leading-relaxed text-sh-secondary">
                 Po usunięciu Konta Twoje dane osobowe są niezwłocznie i trwale
                 usuwane z aktywnej bazy danych, z wyjątkiem informacji
                 niezbędnych do wykazania prawidłowości rozpatrzenia zgłoszeń lub
@@ -176,15 +177,15 @@ export default function PolitykaPrywatnosciPage() {
             </div>
           </section>
 
-          <section className="border-b border-zinc-800 py-8">
-            <h2 className="text-xl font-semibold text-white">
+          <section className="border-b border-sh-line py-8">
+            <h2 className="text-xl font-medium text-sh-text">
               § 5. Prawa osób, których dane dotyczą
             </h2>
             <div className="mt-4 space-y-4">
-              <p className="leading-relaxed text-zinc-300">
+              <p className="text-base leading-relaxed text-sh-secondary">
                 Na zasadach określonych w RODO przysługuje Ci prawo do:
               </p>
-              <ul className="list-disc space-y-2 pl-6 leading-relaxed text-zinc-300">
+              <ul className="list-disc space-y-2 pl-6 text-base leading-relaxed text-sh-secondary">
                 <li>
                   dostępu do swoich danych osobowych oraz otrzymania ich kopii
                   (art. 15 RODO),
@@ -204,7 +205,7 @@ export default function PolitykaPrywatnosciPage() {
                   uzasadnionym interesie Administratora (art. 21 RODO).
                 </li>
               </ul>
-              <p className="leading-relaxed text-zinc-300">
+              <p className="text-base leading-relaxed text-sh-secondary">
                 Jeżeli uznasz, że Twoje dane są przetwarzane niezgodnie z
                 prawem, przysługuje Ci prawo wniesienia skargi do organu
                 nadzorczego – Prezesa Urzędu Ochrony Danych Osobowych (PUODO),
@@ -213,23 +214,23 @@ export default function PolitykaPrywatnosciPage() {
             </div>
           </section>
 
-          <section className="border-b border-zinc-800 py-8">
-            <h2 className="text-xl font-semibold text-white">
+          <section className="border-b border-sh-line py-8">
+            <h2 className="text-xl font-medium text-sh-text">
               § 6. Pliki Cookies i pamięć przeglądarki (Local Storage)
             </h2>
             <div className="mt-4 space-y-4">
-              <p className="leading-relaxed text-zinc-300">
+              <p className="text-base leading-relaxed text-sh-secondary">
                 Serwis SpotHub wykorzystuje wyłącznie niezbędne pliki Cookies
                 oraz pamięć lokalną przeglądarki (Local Storage), które są
                 konieczne do utrzymania aktywnej sesji zalogowanego Użytkownika
                 oraz zapewnienia bezpieczeństwa procesu uwierzytelniania (tokeny
                 sesyjne Supabase Auth).
               </p>
-              <p className="leading-relaxed text-zinc-300">
+              <p className="text-base leading-relaxed text-sh-secondary">
                 Serwis nie wykorzystuje własnych ani zewnętrznych plików Cookies
                 w celach reklamowych czy profilowania marketingowego.
               </p>
-              <p className="leading-relaxed text-zinc-300">
+              <p className="text-base leading-relaxed text-sh-secondary">
                 Użytkownik może w każdej chwili zmienić ustawienia dotyczące
                 plików Cookies oraz wyczyścić dane witryn w ustawieniach swojej
                 przeglądarki internetowej. Ograniczenie obsługi niezbędnych
@@ -240,11 +241,11 @@ export default function PolitykaPrywatnosciPage() {
           </section>
 
           <section className="py-8">
-            <h2 className="text-xl font-semibold text-white">
+            <h2 className="text-xl font-medium text-sh-text">
               § 7. Postanowienia końcowe
             </h2>
             <div className="mt-4 space-y-4">
-              <p className="leading-relaxed text-zinc-300">
+              <p className="text-base leading-relaxed text-sh-secondary">
                 Administrator może aktualizować niniejszą Politykę prywatności
                 w przypadku rozwoju funkcjonalności Serwisu lub zmian przepisów
                 prawa. Aktualna wersja dokumentu jest zawsze dostępna na

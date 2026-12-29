@@ -5,15 +5,13 @@ import type { FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  AlertCircle,
   AlertTriangle,
-  CheckCircle2,
   Eye,
   EyeOff,
-  KeyRound,
   Loader2,
   Lock,
 } from "lucide-react";
+import { field, icon, iconButton, Notice, panel, primary, secondary } from "@/components/ProfilePageUI";
 import { createClient } from "../../lib/supabase/client";
 
 function getResetPasswordErrorMessage(error: unknown): string {
@@ -131,25 +129,23 @@ export function ResetPasswordForm() {
 
   if (checking) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-neutral-950 p-4 text-white">
-        <Loader2 className="h-8 w-8 animate-spin text-purple-500" />
+      <div className="flex min-h-dvh items-center justify-center bg-sh-page p-4 text-sh-text">
+        <Loader2 {...icon} className="animate-spin motion-reduce:animate-none text-purple-500" />
       </div>
     );
   }
 
   if (!hasSession) {
     return (
-      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-neutral-950 p-4 text-white">
-        <div className="relative w-full max-w-md">
-          <div className="rounded-2xl border border-neutral-800 bg-neutral-900/80 p-8 shadow-2xl backdrop-blur">
+      <div className="flex min-h-dvh items-center justify-center bg-sh-page p-4 text-sh-text">
+        <div className="mx-auto w-full max-w-md">
+          <div className={panel}>
             <div className="flex flex-col items-center text-center">
-              <div className="mb-4 rounded-full bg-red-500/10 p-4">
-                <AlertTriangle className="h-8 w-8 text-red-400" />
-              </div>
-              <h1 className="text-2xl font-bold tracking-tight">
+              <AlertTriangle {...icon} className="mb-4 text-red-400" />
+              <h1 className="text-2xl font-medium">
                 Link nieaktywny
               </h1>
-              <p className="mt-2 text-sm text-neutral-400">
+              <p className="mt-2 text-sm text-sh-secondary">
                 Link do resetowania hasła wygasł lub jest nieprawidłowy
               </p>
             </div>
@@ -157,13 +153,13 @@ export function ResetPasswordForm() {
             <div className="mt-8 space-y-3">
               <Link
                 href="/forgot-password"
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-purple-600 py-3 font-semibold text-white transition hover:bg-purple-700 active:scale-[0.98]"
+                className={`w-full hover:bg-purple-400 ${primary}`}
               >
                 Wyślij link ponownie
               </Link>
               <Link
                 href="/login"
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-neutral-700 py-3 font-semibold text-neutral-300 transition hover:bg-neutral-800 hover:text-white"
+                className={`w-full ${secondary}`}
               >
                 Wróć do logowania
               </Link>
@@ -175,17 +171,14 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-neutral-950 p-4 text-white">
-      <div className="relative w-full max-w-md">
-        <div className="rounded-2xl border border-neutral-800 bg-neutral-900/80 p-8 shadow-2xl backdrop-blur">
+    <div className="flex min-h-dvh items-center justify-center bg-sh-page p-4 text-sh-text">
+      <div className="mx-auto w-full max-w-md">
+        <div className={panel}>
           <div className="flex flex-col items-center text-center">
-            <div className="mb-4 rounded-full bg-purple-500/10 p-4">
-              <KeyRound className="h-8 w-8 text-purple-500" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight">
+            <h1 className="text-2xl font-medium">
               Ustaw nowe hasło
             </h1>
-            <p className="mt-2 text-sm text-neutral-400">
+            <p className="mt-2 text-sm text-sh-secondary">
               Wpisz nowe hasło, aby odzyskać dostęp do konta
             </p>
           </div>
@@ -194,12 +187,12 @@ export function ResetPasswordForm() {
             <div className="space-y-2">
               <label
                 htmlFor="newPassword"
-                className="text-sm font-medium text-neutral-300"
+                className="block text-xs font-normal text-sh-secondary"
               >
                 Nowe hasło
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" />
+                <Lock {...icon} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sh-muted" />
                 <input
                   id="newPassword"
                   type={showNewPassword ? "text" : "password"}
@@ -208,18 +201,18 @@ export function ResetPasswordForm() {
                   autoComplete="new-password"
                   minLength={6}
                   required
-                  className="w-full rounded-lg border border-neutral-700 bg-neutral-800 p-3 pl-11 pr-11 text-white placeholder-neutral-500 outline-none transition focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
+                  className={`${field} h-11 pr-12`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowNewPassword((value) => !value)}
                   aria-label={showNewPassword ? "Ukryj hasło" : "Pokaż hasło"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 transition hover:text-white"
+                  className={`absolute right-1 top-1/2 -translate-y-1/2 ${iconButton}`}
                 >
                   {showNewPassword ? (
-                    <EyeOff className="h-5 w-5" />
+                    <EyeOff {...icon} />
                   ) : (
-                    <Eye className="h-5 w-5" />
+                    <Eye {...icon} />
                   )}
                 </button>
               </div>
@@ -228,12 +221,12 @@ export function ResetPasswordForm() {
             <div className="space-y-2">
               <label
                 htmlFor="confirmPassword"
-                className="text-sm font-medium text-neutral-300"
+                className="block text-xs font-normal text-sh-secondary"
               >
                 Powtórz nowe hasło
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" />
+                <Lock {...icon} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sh-muted" />
                 <input
                   id="confirmPassword"
                   type={showConfirmPassword ? "text" : "password"}
@@ -242,7 +235,7 @@ export function ResetPasswordForm() {
                   autoComplete="new-password"
                   minLength={6}
                   required
-                  className="w-full rounded-lg border border-neutral-700 bg-neutral-800 p-3 pl-11 pr-11 text-white placeholder-neutral-500 outline-none transition focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
+                  className={`${field} h-11 pr-12`}
                 />
                 <button
                   type="button"
@@ -250,37 +243,31 @@ export function ResetPasswordForm() {
                   aria-label={
                     showConfirmPassword ? "Ukryj hasło" : "Pokaż hasło"
                   }
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 transition hover:text-white"
+                  className={`absolute right-1 top-1/2 -translate-y-1/2 ${iconButton}`}
                 >
                   {showConfirmPassword ? (
-                    <EyeOff className="h-5 w-5" />
+                    <EyeOff {...icon} />
                   ) : (
-                    <Eye className="h-5 w-5" />
+                    <Eye {...icon} />
                   )}
                 </button>
               </div>
             </div>
 
             {error && (
-              <div className="flex items-start gap-3 rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">
-                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
-                <span>{error}</span>
-              </div>
+              <Notice error>{error}</Notice>
             )}
 
             {success && (
-              <div className="flex items-start gap-3 rounded-lg border border-green-500/20 bg-green-500/10 p-3 text-sm text-green-400">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
-                <span>{success}</span>
-              </div>
+              <Notice>{success}</Notice>
             )}
 
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-purple-600 py-3 font-semibold text-white transition hover:bg-purple-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              className={`w-full ${primary}`}
             >
-              {loading && <Loader2 className="h-5 w-5 animate-spin" />}
+              {loading && <Loader2 {...icon} className="animate-spin motion-reduce:animate-none" />}
               Zmień hasło
             </button>
           </form>

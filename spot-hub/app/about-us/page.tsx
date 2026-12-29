@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Navbar from "../../components/Navbar";
 import SupporterAvatar from "../../components/SupporterAvatar";
+import { feedback, focus, heading } from "@/components/ProfilePageUI";
 import { getPublicSupporters } from "@/lib/public-data";
 
 export const metadata = { title: "O nas" };
@@ -19,7 +20,7 @@ export default async function ONasPage() {
   const supporters = await getPublicSupporters();
 
   return (
-    <div className="min-h-screen bg-neutral-950 font-sans text-white">
+    <div className="min-h-screen bg-sh-page text-sh-text">
       <Navbar />
 
       <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
@@ -33,11 +34,11 @@ export default async function ONasPage() {
           className="mx-auto h-20 w-auto object-contain sm:h-28"
         />
 
-        <h1 className="mt-8 text-3xl font-bold text-white md:text-4xl">
+        <h1 className={`mt-8 ${heading}`}>
           O nas
         </h1>
 
-        <p className="mt-4 leading-relaxed text-neutral-300">
+        <p className="mt-4 text-base leading-relaxed text-sh-secondary">
           SpotHub to strona, która powstała w celu udostępnienia twórczości
           MiMiMi Studio dla szerszego grona odbiorców. Zebraliśmy wszystkie
           materiały, które powstały przez te dwa i pół roku naszej działalności
@@ -51,16 +52,16 @@ export default async function ONasPage() {
           aktualizowany na bieżąco.
         </p>
 
-        <h2 className="mt-10 mb-4 text-xl font-semibold text-white">
+        <h2 className="mt-8 mb-4 text-xl font-medium">
           Wspierający projekt:
         </h2>
 
         {supporters === null ? (
-          <p className="text-sm text-neutral-400">
+          <p className="text-sm text-sh-muted">
             Lista wspierających jest chwilowo niedostępna.
           </p>
         ) : supporters.length === 0 ? (
-          <p className="text-sm text-neutral-400">
+          <p className="text-sm text-sh-muted">
             Brak wpisów na liście wspierających.
           </p>
         ) : (
@@ -73,21 +74,21 @@ export default async function ONasPage() {
                 return (
                   <li
                     key={`${entry.username}-${index}`}
-                    className="grid grid-cols-[auto_minmax(0,max-content)_auto] items-center gap-x-4"
+                    className="flex items-center justify-between gap-3"
                   >
                     <Link
                       href={`/profile/${encodeURIComponent(profile.username)}`}
-                      className="group contents"
+                      className={`flex min-w-0 items-center gap-3 rounded-lg font-medium hover:text-purple-400 ${focus} ${feedback}`}
                     >
                       <SupporterAvatar
                         src={profile.avatar_url}
                         alt={profile.username}
                       />
-                      <span className="min-w-[140px] max-w-[60vw] truncate font-medium transition-colors group-hover:text-purple-400 sm:min-w-[180px]">
+                      <span className="truncate">
                         {profile.username}
                       </span>
                     </Link>
-                    <span className="whitespace-nowrap tabular-nums text-neutral-300">
+                    <span className="shrink-0 whitespace-nowrap tabular-nums text-sh-secondary">
                       {amount}
                     </span>
                   </li>
@@ -97,13 +98,13 @@ export default async function ONasPage() {
               return (
                 <li
                   key={`${entry.username}-${index}`}
-                  className="grid grid-cols-[auto_minmax(0,max-content)_auto] items-center gap-x-4"
+                  className="flex items-center gap-3"
                 >
                   <SupporterAvatar src={null} alt="" />
-                  <span className="min-w-[140px] max-w-[60vw] truncate font-medium text-neutral-200 sm:min-w-[180px]">
+                  <span className="flex-1 truncate font-medium">
                     {entry.username}
                   </span>
-                  <span className="whitespace-nowrap tabular-nums text-neutral-300">
+                  <span className="shrink-0 whitespace-nowrap tabular-nums text-sh-secondary">
                     {amount}
                   </span>
                 </li>

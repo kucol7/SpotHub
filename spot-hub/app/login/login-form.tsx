@@ -6,14 +6,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  AlertCircle,
   Eye,
   EyeOff,
   Loader2,
   Lock,
-  LogIn,
   User,
 } from "lucide-react";
+import { feedback, field, focus, icon, iconButton, Notice, panel, primary } from "@/components/ProfilePageUI";
 
 type LoginFormProps = {
   next: string;
@@ -76,24 +75,21 @@ export function LoginForm({ next, initialError }: LoginFormProps) {
     }
   }
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-neutral-950 p-4 text-white">
+    <div className="flex min-h-dvh items-center justify-center bg-sh-page p-4 text-sh-text">
 
-      <div className="relative w-full max-w-md">
+      <div className="mx-auto w-full max-w-md">
         <Link
           href="/"
-          className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-neutral-400 transition hover:text-white"
+          className={`mb-6 inline-flex items-center gap-2 text-sm font-medium text-sh-secondary hover:text-sh-text ${focus} ${feedback}`}
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft {...icon} />
           Wróć na stronę główną
         </Link>
 
-        <div className="rounded-2xl border border-neutral-800 bg-neutral-900/80 p-8 shadow-2xl backdrop-blur">
+        <div className={panel}>
           <div className="flex flex-col items-center text-center">
-            <div className="mb-4 rounded-full bg-purple-500/10 p-4">
-              <LogIn className="h-8 w-8 text-purple-500" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight">Witaj ponownie</h1>
-            <p className="mt-2 text-sm text-neutral-400">
+            <h1 className="text-2xl font-medium">Witaj ponownie</h1>
+            <p className="mt-2 text-sm text-sh-secondary">
               Zaloguj się, aby uzyskać dostęp do wszystkich funkcji
             </p>
           </div>
@@ -102,12 +98,12 @@ export function LoginForm({ next, initialError }: LoginFormProps) {
             <div className="space-y-2">
               <label
                 htmlFor="identifier"
-                className="text-sm font-medium text-neutral-300"
+                className="block text-xs font-normal text-sh-secondary"
               >
                 Nazwa użytkownika / Email
               </label>
               <div className="relative">
-                <User className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" />
+                <User {...icon} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sh-muted" />
                 <input
                   id="identifier"
                   type="text"
@@ -115,7 +111,7 @@ export function LoginForm({ next, initialError }: LoginFormProps) {
                   onChange={(e) => setIdentifier(e.target.value)}
                   autoComplete="username"
                   required
-                  className="w-full rounded-lg border border-neutral-700 bg-neutral-800 p-3 pl-11 text-white placeholder-neutral-500 outline-none transition focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
+                  className={`${field} h-11 pr-3`}
                 />
               </div>
             </div>
@@ -124,19 +120,19 @@ export function LoginForm({ next, initialError }: LoginFormProps) {
               <div className="flex items-center justify-between">
                 <label
                   htmlFor="password"
-                  className="text-sm font-medium text-neutral-300"
+                  className="block text-xs font-normal text-sh-secondary"
                 >
                   Hasło
                 </label>
                 <Link
                   href={forgotPasswordHref}
-                  className="text-xs text-neutral-400 transition-colors hover:text-purple-400"
+                  className={`text-xs text-sh-secondary hover:text-purple-400 ${focus} ${feedback}`}
                 >
                   Zapomniałeś hasła?
                 </Link>
               </div>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" />
+                <Lock {...icon} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sh-muted" />
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
@@ -144,50 +140,47 @@ export function LoginForm({ next, initialError }: LoginFormProps) {
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
                   required
-                  className="w-full rounded-lg border border-neutral-700 bg-neutral-800 p-3 pl-11 pr-11 text-white placeholder-neutral-500 outline-none transition focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
+                  className={`${field} h-11 pr-12`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((value) => !value)}
                   aria-label={showPassword ? "Ukryj hasło" : "Pokaż hasło"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 transition hover:text-white"
+                  className={`absolute right-1 top-1/2 -translate-y-1/2 ${iconButton}`}
                 >
                   {showPassword ? (
-                    <EyeOff className="h-5 w-5" />
+                    <EyeOff {...icon} />
                   ) : (
-                    <Eye className="h-5 w-5" />
+                    <Eye {...icon} />
                   )}
                 </button>
               </div>
             </div>
 
             {error && (
-              <div className="flex items-start gap-3 rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">
-                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
-                <span>{error}</span>
-              </div>
+              <Notice error>{error}</Notice>
             )}
 
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-purple-600 py-3 font-semibold text-white transition hover:bg-purple-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              className={`w-full ${primary}`}
             >
-              {loading && <Loader2 className="h-5 w-5 animate-spin" />}
+              {loading && <Loader2 {...icon} className="animate-spin motion-reduce:animate-none" />}
               Zaloguj się
             </button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-neutral-400">
+          <p className="mt-6 text-center text-sm text-sh-secondary">
             <Link
               href="/register"
-              className="font-semibold text-neutral-400"
+              className={`font-medium text-sh-secondary hover:text-sh-text ${focus} ${feedback}`}
             >
               Nie masz jeszcze konta?{" "}
             </Link>
             <Link
               href="/register"
-              className="font-semibold text-purple-500 transition hover:text-purple-400"
+              className={`font-medium text-purple-500 hover:text-purple-400 ${focus} ${feedback}`}
             >
               Zarejestruj się
             </Link>

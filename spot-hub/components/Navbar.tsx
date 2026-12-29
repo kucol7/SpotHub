@@ -75,7 +75,7 @@ export default function Navbar() {
   }
 
   return (
-    <nav className="sh-navbar sticky top-0 z-50 flex items-center justify-between border-b border-sh-line bg-sh-page px-3 py-4 sm:px-6 md:px-12">
+    <nav className="sh-navbar sticky top-0 z-50 flex items-center justify-between border-b border-white/5 bg-neutral-950/80 px-3 py-4 backdrop-blur-md sm:px-6 md:px-12">
       <div className="flex min-w-0 items-center gap-1 sm:gap-4">
         <button
           type="button"

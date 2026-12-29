@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { createClient } from "../../../../lib/supabase/server";
+import { getCachedClient, getCurrentUser } from "../../../../lib/supabase/server";
 import MyReviewsSection, {
   type MyReviewItem,
 } from "../../../../components/MyReviewsSection";
@@ -9,22 +9,15 @@ export const instant = false;
 type MyReviewVideoRow = {
   id: string;
   title: string | null;
-  thumbnail_url: string | null;
-};
-
-type MyReviewLikeRow = {
-  user_id: string;
 };
 
 type MyReviewRow = {
   id: string;
-  user_id: string;
   rating: number | null;
   content: string | null;
   created_at: string | null;
   video_id: string | null;
   videos: MyReviewVideoRow | MyReviewVideoRow[] | null;
-  review_likes: MyReviewLikeRow[] | null;
 };
 
 function toRating(value: number | null | undefined): number {
@@ -35,10 +28,10 @@ function toRating(value: number | null | undefined): number {
 }
 
 export default async function ReviewsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [supabase, user] = await Promise.all([
+    getCachedClient(),
+    getCurrentUser(),
+  ]);
 
   if (!user) {
     redirect("/login");
@@ -50,13 +43,27 @@ export default async function ReviewsPage() {
     const { data, error } = await supabase
       .from("reviews")
       .select(
-        "id, user_id, rating, content, created_at, video_id, videos(id, title, thumbnail_url), review_likes(user_id)",
+        "id, rating, content, created_at, video_id, videos(id, title)",
       )
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
 
     if (!error && Array.isArray(data)) {
-      items = (data as MyReviewRow[])
+      const rows = data as MyReviewRow[];
+      const likes = new Map<string, number>();
+      if (rows.length) {
+        const reviewIds = rows.map((row) => row.id);
+        const { data: counts } = await Promise.resolve(
+          supabase
+            .from("review_like_counts")
+            .select("review_id, likes_count")
+            .in("review_id", reviewIds),
+        ).catch(() => ({ data: null }));
+        for (const row of counts ?? []) {
+          likes.set(row.review_id, Number(row.likes_count ?? 0));
+        }
+      }
+      items = rows
         .map((row) => {
           const videoRow = Array.isArray(row.videos)
             ? (row.videos[0] ?? null)
@@ -73,7 +80,7 @@ export default async function ReviewsPage() {
 
           return {
             id: row.id,
-            userId: row.user_id,
+            userId: user.id,
             rating: toRating(row.rating),
             content: typeof row.content === "string" ? row.content : null,
             createdAt:
@@ -83,9 +90,7 @@ export default async function ReviewsPage() {
               typeof videoRow?.title === "string" && videoRow.title
                 ? videoRow.title
                 : "Bez tytułu",
-            likeCount: Array.isArray(row.review_likes)
-              ? row.review_likes.length
-              : 0,
+            likeCount: likes.get(row.id) ?? 0,
           } satisfies MyReviewItem;
         })
         .filter((item): item is MyReviewItem => item !== null);

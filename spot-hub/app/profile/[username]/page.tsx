@@ -1,12 +1,9 @@
 import { notFound, redirect } from "next/navigation";
-import { createClient } from "../../../lib/supabase/server";
+import { getCachedClient, getCurrentUser } from "../../../lib/supabase/server";
+import { getVideoRatings } from "../../../lib/public-data";
 import PublicProfileHeader from "../../../components/PublicProfileHeader";
 import PublicFavoritesSection from "../../../components/PublicFavoritesSection";
-import type {
-  FavoriteItem,
-  FavoriteVideo,
-} from "../../../components/FavoritesSection";
-
+import type { FavoriteItem } from "../../../components/FavoritesSection";
 
 export const instant = false;
 
@@ -22,25 +19,17 @@ type ProfileRow = {
   created_at: string | null;
 };
 
-type ReviewRatingRow = {
-  rating: number | null;
-};
-
 type FavoriteVideoRow = {
   id: string;
   season: number | null;
   episode: number | null;
   title: string | null;
-  series_name: string | null;
   thumbnail_url: string | null;
   views_count: number | null;
-  reviews: ReviewRatingRow[] | null;
 };
 
 type FavoriteRow = {
-  id: string;
-  position: number | null;
-  video_id: string | null;
+  position: number;
   videos: FavoriteVideoRow | FavoriteVideoRow[] | null;
 };
 
@@ -61,32 +50,37 @@ function formatJoinDate(value: string | null | undefined): string {
   }).format(date);
 }
 
-function averageRating(reviews: ReviewRatingRow[] | null | undefined): number {
-  if (!reviews || reviews.length === 0) {
-    return 0;
-  }
-  const total = reviews.reduce(
-    (sum, review) =>
-      sum + (typeof review?.rating === "number" ? review.rating : 0),
-    0,
-  );
-  return total / reviews.length;
-}
+async function loadFavorites(
+  supabase: Awaited<ReturnType<typeof getCachedClient>>,
+  userId: string,
+): Promise<FavoriteItem[]> {
+  const { data } = await supabase
+    .from("user_favorites")
+    .select("position, videos(id, season, episode, title, thumbnail_url, views_count)")
+    .eq("user_id", userId)
+    .in("position", [1, 2, 3])
+    .order("position", { ascending: true });
 
-function toVideo(row: FavoriteVideoRow | null | undefined): FavoriteVideo | null {
-  if (!row) {
-    return null;
-  }
-  return {
-    id: row.id,
-    season: typeof row.season === "number" ? row.season : null,
-    episode: typeof row.episode === "number" ? row.episode : null,
-    title: typeof row.title === "string" ? row.title : null,
-    seriesName: typeof row.series_name === "string" ? row.series_name : null,
-    thumbnailUrl: typeof row.thumbnail_url === "string" ? row.thumbnail_url : null,
-    viewsCount: typeof row.views_count === "number" ? row.views_count : null,
-    rating: averageRating(row.reviews),
-  };
+  const favorites = ((data ?? []) as FavoriteRow[]).flatMap(({ position, videos }) => {
+    const video = Array.isArray(videos) ? videos[0] : videos;
+    return video ? [{ position, video }] : [];
+  });
+  if (!favorites.length) return [];
+
+  const favoriteIds = favorites.map(({ video }) => video.id);
+  const ratings = await getVideoRatings(favoriteIds).catch(() => null);
+  return favorites.map(({ position, video }) => ({
+    position,
+    video: {
+      id: video.id,
+      season: video.season,
+      episode: video.episode,
+      title: video.title,
+      thumbnailUrl: video.thumbnail_url,
+      viewsCount: video.views_count,
+      rating: ratings?.get(video.id)?.average_rating ?? 0,
+    },
+  }));
 }
 
 export default async function PublicProfilePage({ params }: ProfilePageProps) {
@@ -99,13 +93,15 @@ export default async function PublicProfilePage({ params }: ProfilePageProps) {
     notFound();
   }
 
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, username, avatar_url, bio, created_at")
-    .eq("username", username)
-    .maybeSingle();
+  const supabase = await getCachedClient();
+  const [{ data, error }, user] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id, username, avatar_url, bio, created_at")
+      .eq("username", username)
+      .maybeSingle(),
+    getCurrentUser().catch(() => null),
+  ]);
 
   const profile = (data ?? null) as ProfileRow | null;
 
@@ -115,100 +111,40 @@ export default async function PublicProfilePage({ params }: ProfilePageProps) {
 
   const targetUserId = profile.id;
 
-  let currentUserId: string | null = null;
-  try {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    currentUserId = user?.id ?? null;
-  } catch {
-  }
+  const currentUserId = user?.id ?? null;
 
   if (currentUserId && currentUserId === targetUserId) {
     redirect("/profile/me");
   }
 
-  let watchedCount = 0;
-  try {
-    const { count, error: countError } = await supabase
+  const [watched, following, followers, follow, favorites] = await Promise.allSettled([
+    supabase
       .from("watched_history")
-      .select("*", { count: "exact", head: true })
-      .eq("user_id", targetUserId);
-    if (!countError && typeof count === "number") {
-      watchedCount = count;
-    }
-  } catch {
-  }
-
-  let followingCount = 0;
-  try {
-    const { count, error: countError } = await supabase
+      .select("user_id", { count: "exact", head: true })
+      .eq("user_id", targetUserId),
+    supabase
       .from("follows")
-      .select("*", { count: "exact", head: true })
-      .eq("follower_id", targetUserId);
-    if (!countError && typeof count === "number") {
-      followingCount = count;
-    }
-  } catch {
-
-  }
-
-  let followersCount = 0;
-  try {
-    const { count, error: countError } = await supabase
+      .select("follower_id", { count: "exact", head: true })
+      .eq("follower_id", targetUserId),
+    supabase
       .from("follows")
-      .select("*", { count: "exact", head: true })
-      .eq("following_id", targetUserId);
-    if (!countError && typeof count === "number") {
-      followersCount = count;
-    }
-  } catch {
-  }
-
-  let isFollowing = false;
-  if (currentUserId) {
-    try {
-      const { data: followRow } = await supabase
-        .from("follows")
-        .select("id")
-        .eq("follower_id", currentUserId)
-        .eq("following_id", targetUserId)
-        .maybeSingle();
-      isFollowing = Boolean(followRow);
-    } catch {
-    }
-  }
-
-  let favoriteItems: FavoriteItem[] = [];
-  try {
-    const { data: favData, error: favError } = await supabase
-      .from("user_favorites")
-      .select("id, position, video_id, videos(*, reviews(rating))")
-      .eq("user_id", targetUserId)
-      .order("position", { ascending: true });
-
-    if (!favError && Array.isArray(favData)) {
-      favoriteItems = (favData as FavoriteRow[])
-        .map((row) => {
-          const position =
-            typeof row.position === "number" ? row.position : null;
-          if (position === null || position < 1 || position > 3) {
-            return null;
-          }
-          const videoRow = Array.isArray(row.videos)
-            ? (row.videos[0] ?? null)
-            : row.videos;
-          const video = toVideo(videoRow);
-          if (!video) {
-            return null;
-          }
-          return { position, video } satisfies FavoriteItem;
-        })
-        .filter((item): item is FavoriteItem => item !== null);
-    }
-  } catch {
-  }
-
+      .select("following_id", { count: "exact", head: true })
+      .eq("following_id", targetUserId),
+    currentUserId
+      ? supabase
+          .from("follows")
+          .select("follower_id")
+          .eq("follower_id", currentUserId)
+          .eq("following_id", targetUserId)
+          .maybeSingle()
+      : null,
+    loadFavorites(supabase, targetUserId),
+  ]);
+  const watchedCount = watched.status === "fulfilled" ? watched.value.count ?? 0 : 0;
+  const followingCount = following.status === "fulfilled" ? following.value.count ?? 0 : 0;
+  const followersCount = followers.status === "fulfilled" ? followers.value.count ?? 0 : 0;
+  const favoriteItems = favorites.status === "fulfilled" ? favorites.value : [];
+  const isFollowing = follow.status === "fulfilled" && Boolean(follow.value?.data);
   const joinDate = formatJoinDate(profile.created_at);
 
   return (
@@ -230,4 +166,3 @@ export default async function PublicProfilePage({ params }: ProfilePageProps) {
     </main>
   );
 }
-

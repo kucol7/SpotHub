@@ -1,15 +1,11 @@
 import { redirect } from "next/navigation";
-import { createClient } from "../../../../lib/supabase/server";
+import { getCachedClient, getCurrentUser } from "../../../../lib/supabase/server";
+import { getVideoRatings } from "../../../../lib/public-data";
 import CatalogContent, {
   type CatalogItem,
 } from "../../../../components/CatalogContent";
 
-
 export const instant = false;
-
-type ReviewRatingRow = {
-  rating: number | null;
-};
 
 type CatalogVideoRow = {
   id: string;
@@ -19,7 +15,6 @@ type CatalogVideoRow = {
   series_name: string | null;
   thumbnail_url: string | null;
   views_count: number | null;
-  reviews: ReviewRatingRow[] | null;
 };
 
 type CatalogRow = {
@@ -27,23 +22,11 @@ type CatalogRow = {
   videos: CatalogVideoRow | CatalogVideoRow[] | null;
 };
 
-function averageRating(reviews: ReviewRatingRow[] | null | undefined): number {
-  if (!reviews || reviews.length === 0) {
-    return 0;
-  }
-  const total = reviews.reduce(
-    (sum, review) =>
-      sum + (typeof review?.rating === "number" ? review.rating : 0),
-    0,
-  );
-  return total / reviews.length;
-}
-
 export default async function CatalogPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [supabase, user] = await Promise.all([
+    getCachedClient(),
+    getCurrentUser(),
+  ]);
 
   if (!user) {
     redirect("/login");
@@ -55,13 +38,21 @@ export default async function CatalogPage() {
     const { data, error } = await supabase
       .from("watched_history")
       .select(
-        "created_at, videos(id, season, episode, title, series_name, thumbnail_url, views_count, reviews(rating))",
+        "created_at, videos(id, season, episode, title, series_name, thumbnail_url, views_count)",
       )
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
 
     if (!error && Array.isArray(data)) {
-      items = (data as CatalogRow[])
+      const rows = data as CatalogRow[];
+      const videoIds = rows.flatMap(({ videos }) => {
+        const video = Array.isArray(videos) ? videos[0] : videos;
+        return video ? [video.id] : [];
+      });
+      const ratings = videoIds.length
+        ? await getVideoRatings(videoIds).catch(() => null)
+        : null;
+      items = rows
         .filter((row) => row.videos != null)
         .map((row) => {
           const video = Array.isArray(row.videos)
@@ -81,7 +72,7 @@ export default async function CatalogPage() {
             seriesName: video.series_name,
             thumbnailUrl: video.thumbnail_url,
             viewsCount: video.views_count,
-            rating: averageRating(video.reviews),
+            rating: ratings?.get(video.id)?.average_rating ?? 0,
           } satisfies CatalogItem;
         })
         .filter((item): item is CatalogItem => item !== null);

@@ -1,14 +1,11 @@
 import { redirect } from "next/navigation";
-import { createClient } from "../../../../lib/supabase/server";
+import { getCachedClient, getCurrentUser } from "../../../../lib/supabase/server";
+import { getVideoRatings } from "../../../../lib/public-data";
 import WatchlistContent, {
   type WatchlistItem,
 } from "../../../../components/WatchlistContent";
 
 export const instant = false;
-
-type ReviewRatingRow = {
-  rating: number | null;
-};
 
 type WatchlistVideoRow = {
   id: string;
@@ -18,7 +15,6 @@ type WatchlistVideoRow = {
   description: string | null;
   thumbnail_url: string | null;
   views_count: number | null;
-  reviews: ReviewRatingRow[] | null;
 };
 
 type WatchlistRow = {
@@ -26,23 +22,11 @@ type WatchlistRow = {
   videos: WatchlistVideoRow | WatchlistVideoRow[] | null;
 };
 
-function averageRating(reviews: ReviewRatingRow[] | null | undefined): number {
-  if (!reviews || reviews.length === 0) {
-    return 0;
-  }
-  const total = reviews.reduce(
-    (sum, review) =>
-      sum + (typeof review?.rating === "number" ? review.rating : 0),
-    0,
-  );
-  return total / reviews.length;
-}
-
 export default async function WatchlistPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [supabase, user] = await Promise.all([
+    getCachedClient(),
+    getCurrentUser(),
+  ]);
 
   if (!user) {
     redirect("/login");
@@ -54,13 +38,21 @@ export default async function WatchlistPage() {
     const { data, error } = await supabase
       .from("watchlist")
       .select(
-        "created_at, videos(id, season, episode, title, description, thumbnail_url, views_count, reviews(rating))",
+        "created_at, videos(id, season, episode, title, description, thumbnail_url, views_count)",
       )
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
 
     if (!error && Array.isArray(data)) {
-      items = (data as WatchlistRow[])
+      const rows = data as WatchlistRow[];
+      const videoIds = rows.flatMap(({ videos }) => {
+        const video = Array.isArray(videos) ? videos[0] : videos;
+        return video ? [video.id] : [];
+      });
+      const ratings = videoIds.length
+        ? await getVideoRatings(videoIds).catch(() => null)
+        : null;
+      items = rows
         .filter((row) => row.videos != null)
         .map((row) => {
           const video = Array.isArray(row.videos)
@@ -80,7 +72,7 @@ export default async function WatchlistPage() {
             description: video.description,
             thumbnail_url: video.thumbnail_url,
             views_count: video.views_count,
-            rating: averageRating(video.reviews),
+            rating: ratings?.get(video.id)?.average_rating ?? 0,
           } satisfies WatchlistItem;
         })
         .filter((item): item is WatchlistItem => item !== null);

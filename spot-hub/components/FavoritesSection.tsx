@@ -13,7 +13,6 @@ export type FavoriteVideo = {
   season: number | null;
   episode: number | null;
   title: string | null;
-  seriesName: string | null;
   thumbnailUrl: string | null;
   viewsCount: number | null;
   rating: number;
@@ -27,8 +26,9 @@ export type FavoriteItem = {
 type FavoritesSectionProps = {
   userId: string;
   initialFavorites: FavoriteItem[];
-  catalogItems: FavoriteVideo[];
 };
+
+type CatalogVideo = FavoriteVideo & { seriesName: string | null };
 
 type ModalMode = "add" | "edit" | null;
 
@@ -57,10 +57,12 @@ function toViews(value: number | null): number {
 export default function FavoritesSection({
   userId,
   initialFavorites,
-  catalogItems,
 }: FavoritesSectionProps) {
   const router = useRouter();
   const [favorites, setFavorites] = useState<FavoriteItem[]>(initialFavorites);
+  const [catalogItems, setCatalogItems] = useState<CatalogVideo[] | null>(null);
+  const [loadingCatalog, setLoadingCatalog] = useState(false);
+  const [catalogError, setCatalogError] = useState(false);
   const [modalMode, setModalMode] = useState<ModalMode>(null);
   const [targetPosition, setTargetPosition] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -101,27 +103,56 @@ export default function FavoritesSection({
     return favorites.some((favorite) => favorite.video.id === videoId);
   }
 
-  function findVideo(videoId: string): FavoriteVideo | undefined {
-    return catalogItems.find((video) => video.id === videoId);
-  }
+  async function loadCatalog() {
+    if (catalogItems !== null || loadingCatalog) return;
+    setLoadingCatalog(true);
+    setCatalogError(false);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("watched_history")
+        .select("videos(id, season, episode, title, series_name, thumbnail_url, views_count)")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
 
-  function firstFreePosition(): number | null {
-    for (const position of SLOT_POSITIONS) {
-      if (!favorites.some((favorite) => favorite.position === position)) {
-        return position;
+      const videos = data.flatMap(({ videos }) => {
+        const video = Array.isArray(videos) ? videos[0] : videos;
+        return video ? [video] : [];
+      });
+      if (!videos.length) {
+        setCatalogItems([]);
+        return;
       }
+      const ids = videos.map((video) => video.id);
+      const { data: stats, error: statsError } = await supabase
+        .from("video_rating_stats")
+        .select("video_id, average_rating, rating_count")
+        .in("video_id", ids);
+      if (statsError) throw statsError;
+
+      const ratings = new Map(stats.map((row) => [row.video_id, Number(row.average_rating ?? 0)]));
+      setCatalogItems(videos.map((video) => ({
+        id: video.id,
+        season: video.season,
+        episode: video.episode,
+        title: video.title,
+        seriesName: video.series_name,
+        thumbnailUrl: video.thumbnail_url,
+        viewsCount: video.views_count,
+        rating: ratings.get(video.id) ?? 0,
+      })));
+    } catch {
+      setCatalogError(true);
+    } finally {
+      setLoadingCatalog(false);
     }
-    return null;
   }
 
-  function openAdd() {
-    setTargetPosition(null);
-    setModalMode("add");
-  }
-
-  function openEdit(position: number) {
+  function openModal(mode: "add" | "edit", position: number) {
     setTargetPosition(position);
-    setModalMode("edit");
+    setModalMode(mode);
+    void loadCatalog();
   }
 
   async function handleRemoveFavorite(videoId: string) {
@@ -153,77 +184,34 @@ export default function FavoritesSection({
       setRemovingId(null);
     }
   }
-  async function handleSelect(videoId: string) {
-    if (saving || isFavorite(videoId)) {
+  async function handleSelect(video: FavoriteVideo) {
+    const videoId = video.id;
+    if (saving || removingId || targetPosition === null || isFavorite(videoId)) {
       return;
     }
     setSaving(true);
 
     try {
       const supabase = createClient();
-      const video = findVideo(videoId);
 
-      if (modalMode === "edit" && targetPosition !== null) {
-        const exists = favorites.some(
-          (favorite) => favorite.position === targetPosition,
-        );
+      const position = targetPosition;
 
-        if (exists) {
-          const { error } = await supabase
+      const exists = favorites.some((item) => item.position === position);
+      const { error } = exists
+        ? await supabase
             .from("user_favorites")
             .update({ video_id: videoId })
             .eq("user_id", userId)
-            .eq("position", targetPosition);
-
-          if (error) {
-            throw error;
-          }
-
-          if (video) {
-            setFavorites((prev) =>
-              prev.map((favorite) =>
-                favorite.position === targetPosition
-                  ? { position: targetPosition, video }
-                  : favorite,
-              ),
-            );
-          }
-        } else {
-          const { error } = await supabase
+            .eq("position", position)
+        : await supabase
             .from("user_favorites")
-            .insert({ user_id: userId, video_id: videoId, position: targetPosition });
+            .insert({ user_id: userId, video_id: videoId, position });
 
-          if (error) {
-            throw error;
-          }
-
-          if (video) {
-            setFavorites((prev) => [
-              ...prev,
-              { position: targetPosition, video },
-            ]);
-          }
-        }
-      } else {
-        const position = firstFreePosition();
-        if (position === null) {
-          showToast("Masz już 3 ulubione filmy");
-          return;
-        }
-
-        const { error } = await supabase
-          .from("user_favorites")
-          .insert({ user_id: userId, video_id: videoId, position });
-
-        if (error) {
-          throw error;
-        }
-
-        if (video) {
-          setFavorites((prev) => [...prev, { position, video }]);
-        }
-      }
-
+      if (error) throw error;
+      setFavorites((prev) => [
+        ...prev.filter((item) => item.position !== position),
+        { position, video },
+      ]);
       router.refresh();
       closeModal();
     } catch {
@@ -250,7 +238,7 @@ export default function FavoritesSection({
                 <button
                   key={position}
                   type="button"
-                  onClick={openAdd}
+                  onClick={() => openModal("add", position)}
                   aria-label="Dodaj ulubiony film"
                   className="group flex aspect-video w-full items-center justify-center rounded-xl border-2 border-dashed border-neutral-800 bg-neutral-900/60 transition-colors hover:border-purple-500/60"
                 >
@@ -270,7 +258,7 @@ export default function FavoritesSection({
                   </Link>
                   <button
                     type="button"
-                    onClick={() => openEdit(position)}
+                    onClick={() => openModal("edit", position)}
                     className="absolute right-2 top-2 z-10 flex items-center gap-2 rounded-full bg-purple-600 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-purple-700"
                   >
                     <Pencil className="h-4 w-4" />
@@ -335,7 +323,18 @@ export default function FavoritesSection({
             </div>
 
             <div className="overflow-y-auto p-6">
-              {catalogItems.length === 0 ? (
+              {catalogError ? (
+                <div role="alert" className="py-16 text-center text-neutral-300">
+                  Nie udało się pobrać katalogu.
+                  <button type="button" onClick={loadCatalog} className="ml-2 underline">
+                    Spróbuj ponownie
+                  </button>
+                </div>
+              ) : catalogItems === null ? (
+                <div role="status" className="flex justify-center gap-2 py-16 text-neutral-300">
+                  <Loader2 className="h-5 w-5 animate-spin" /> Ładowanie katalogu…
+                </div>
+              ) : catalogItems.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center">
                   <p className="text-neutral-300">Twój katalog jest pusty.</p>
                   <p className="mt-2 max-w-md text-sm text-neutral-400">
@@ -359,8 +358,8 @@ export default function FavoritesSection({
                       <div key={video.id} className="relative">
                         <button
                           type="button"
-                          onClick={() => handleSelect(video.id)}
-                          disabled={added}
+                          onClick={() => handleSelect(video)}
+                          disabled={added || saving || removingId !== null}
                           className="block w-full text-left"
                         >
                           <p className="mb-2 truncate text-sm font-bold text-white">
@@ -379,7 +378,7 @@ export default function FavoritesSection({
                             <button
                               type="button"
                               onClick={() => handleRemoveFavorite(video.id)}
-                              disabled={removingId === video.id}
+                              disabled={saving || removingId !== null}
                               aria-label="Usuń z ulubionych"
                               title="Usuń z ulubionych"
                               className="flex h-11 w-11 items-center justify-center rounded-full bg-neutral-800 text-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-60"
@@ -410,7 +409,3 @@ export default function FavoritesSection({
     </>
   );
 }
-
-
-
-

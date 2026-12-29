@@ -1,14 +1,14 @@
 import Link from "next/link";
-import VideoThumbnail from "@/components/VideoThumbnail";
-import { Eye, Film } from "lucide-react";
+import CatalogRow from "@/components/CatalogRow";
+import { Film } from "lucide-react";
 import Navbar from "../../components/Navbar";
-import StarRating from "../../components/StarRating";
-import WatchlistButton from "../../components/WatchlistButton";
 import { Suspense } from "react";
 import { VideoListSkeleton } from "@/components/LoadingSkeletons";
 import { getCatalogPage, type PublicVideo } from "@/lib/public-data";
 
 export const metadata = { title: "Wszystkie Filmy" };
+
+const pageLink = "rounded-lg border border-sh-line bg-sh-panel px-4 py-2 text-sm font-medium text-sh-text transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-sh-hover motion-reduce:transition-none";
 
 function formatEpisodeLabel(
   season: number | null,
@@ -24,11 +24,11 @@ type AllProps = { searchParams: Promise<{ page?: string | string[] }> };
 
 export default function AllFilmsPage({ searchParams }: AllProps) {
   return (
-    <div className="min-h-screen bg-neutral-950 font-sans text-white">
+    <div className="min-h-screen bg-sh-page font-sans text-sh-text antialiased">
       <Navbar />
-      <main className="mx-auto max-w-7xl px-6 py-12 md:px-12">
-        <header className="mb-12">
-          <h1 className="mb-4 text-4xl font-bold text-white md:text-5xl">
+      <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+        <header>
+          <h1 className="text-4xl font-medium md:text-5xl">
             Wszystkie filmy
           </h1>
         </header>
@@ -60,24 +60,24 @@ async function Catalog({ searchParams }: AllProps) {
   return (
     <>
       {videos.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-neutral-800 bg-neutral-900/50 px-6 py-20 text-center">
-          <Film className="h-12 w-12 text-neutral-600" />
-          <h2 className="mt-6 text-xl font-semibold text-white">
+        <div className="flex flex-col items-center rounded-xl border border-sh-line bg-sh-card p-6 text-center">
+          <Film size={18} strokeWidth={1.5} className="text-sh-muted" />
+          <h2 className="mt-3 text-xl font-medium">
             Brak dostępnych filmów
           </h2>
-          <p className="mt-2 max-w-md text-sm leading-relaxed text-neutral-400">
+          <p className="mt-2 max-w-md text-sm text-sh-secondary">
             Materiały pojawią się tutaj wkrótce. Zajrzyj do nas ponownie
             później.
           </p>
         </div>
       ) : (
         [...grouped].map(([seriesName, seriesVideos]) => (
-          <section key={seriesName} className="mb-12">
-            <h2 className="mb-8 border-l-4 border-purple-600 pl-4 text-2xl font-semibold text-white">
+          <section key={seriesName}>
+            <h2 className="mb-4 border-l-4 border-purple-500 pl-3 text-2xl font-medium tabular-nums">
               {seriesName}
             </h2>
 
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-4">
               {seriesVideos.map((video) => {
                 const rating = video.average_rating;
                 const views =
@@ -92,39 +92,15 @@ async function Catalog({ searchParams }: AllProps) {
                 const description = video.description ?? "";
 
                 return (
-                  <Link
+                  <CatalogRow
                     key={video.id}
                     href={`/watch/${video.id}`}
-                    className="group flex flex-col gap-6 rounded-xl border border-transparent p-4 transition-all duration-300 hover:border-white/5 hover:bg-neutral-900/50 md:flex-row"
-                  >
-                    <div className="w-full shrink-0 md:w-80">
-                      <VideoThumbnail src={video.thumbnail_url} alt={title} />
-
-                      <div className="mt-1 flex items-center gap-4 text-xs text-neutral-400">
-                        <span className="flex items-center gap-1.5">
-                          <StarRating value={rating} size="sm" />
-                          <span className="font-medium">
-                            {rating.toFixed(1)}
-                          </span>
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Eye className="h-3 w-3" /> {views}
-                        </span>
-                        <WatchlistButton videoId={video.id} variant="card" />
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col justify-start py-2">
-                      <h3 className="mb-3 text-2xl font-bold text-white transition-colors group-hover:text-purple-400">
-                        {label ? `${label} - ${title}` : title}
-                      </h3>
-                      {description && (
-                        <p className="line-clamp-3 max-w-xl text-base leading-relaxed text-neutral-400">
-                          {description}
-                        </p>
-                      )}
-                    </div>
-                  </Link>
+                    title={title}
+                    label={[video.series_name?.trim(), label].filter(Boolean).join(" - ")}
+                    description={description}
+                    thumbnail={video.thumbnail_url}
+                    stats={{ id: video.id, rating, views }}
+                  />
                 );
               })}
             </div>
@@ -132,15 +108,15 @@ async function Catalog({ searchParams }: AllProps) {
         ))
       )}
       {totalPages > 1 && (
-        <nav aria-label="Strony katalogu" className="flex items-center justify-center gap-4 text-sm">
+        <nav aria-label="Strony katalogu" className="grid grid-cols-2 items-center gap-3 text-sm sm:grid-cols-[1fr_auto_1fr]">
           {page > 1 && (
-            <Link className="text-purple-400 hover:underline" href={page === 2 ? "/all" : `/all?page=${page - 1}`}>
+            <Link className={`${pageLink} col-start-1 row-start-2 justify-self-end sm:row-start-1`} href={page === 2 ? "/all" : `/all?page=${page - 1}`}>
               Poprzednia
             </Link>
           )}
-          <span>Strona {page} z {totalPages}</span>
+          <span className="col-span-2 row-start-1 text-center tabular-nums text-sh-secondary sm:col-span-1 sm:col-start-2">Strona {page} z {totalPages}</span>
           {page < totalPages && (
-            <Link className="text-purple-400 hover:underline" href={`/all?page=${page + 1}`}>
+            <Link className={`${pageLink} col-start-2 row-start-2 justify-self-start sm:col-start-3 sm:row-start-1`} href={`/all?page=${page + 1}`}>
               Następna
             </Link>
           )}

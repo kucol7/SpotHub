@@ -10,10 +10,10 @@ export const metadata: Metadata = {
 
 export default function SearchPage() {
   return (
-    <div className="min-h-screen bg-neutral-950 font-sans text-white">
+    <div className="min-h-screen bg-sh-page font-sans text-sh-text antialiased">
       <Navbar />
-      <main className="mx-auto max-w-7xl px-6 py-12 md:px-12">
-        <Suspense fallback={<p>Ładowanie…</p>}>
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <Suspense fallback={<p className="rounded-xl border border-sh-line bg-sh-card p-6 text-center text-sm text-sh-secondary">Ładowanie…</p>}>
           <SearchResults />
         </Suspense>
       </main>

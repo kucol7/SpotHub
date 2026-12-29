@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import VideoThumbnail from "@/components/VideoThumbnail";
+import CatalogRow from "@/components/CatalogRow";
 import { notFound } from "next/navigation";
-import { Eye, Film } from "lucide-react";
+import { Film } from "lucide-react";
 import Navbar from "../../../components/Navbar";
-import StarRating from "../../../components/StarRating";
-import WatchlistButton from "../../../components/WatchlistButton";
 import { Suspense } from "react";
 import { CatalogSkeleton } from "@/components/LoadingSkeletons";
 import { getCategoryVideos, type PublicVideo } from "@/lib/public-data";
@@ -65,26 +62,26 @@ async function CategoryContent({ params }: CategoryPageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-950 font-sans text-white">
+    <div className="min-h-screen bg-sh-page font-sans text-sh-text antialiased">
       <Navbar />
 
-      <main className="mx-auto max-w-7xl px-6 py-12 md:px-12">
-        <header className="mb-12">
-          <h1 className="mb-4 text-4xl font-bold text-white md:text-5xl">
+      <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+        <header>
+          <h1 className="mb-2 text-4xl font-medium tabular-nums md:text-5xl">
             {series.title}
           </h1>
-          <p className="max-w-2xl text-lg text-neutral-400">
+          <p className="max-w-2xl text-lg text-sh-secondary">
             {series.description}
           </p>
         </header>
 
         {videos.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-neutral-800 bg-neutral-900/50 px-6 py-20 text-center">
-            <Film className="h-12 w-12 text-neutral-600" />
-            <h2 className="mt-6 text-xl font-semibold text-white">
+          <div className="flex flex-col items-center rounded-xl border border-sh-line bg-sh-card p-6 text-center">
+            <Film size={18} strokeWidth={1.5} className="text-sh-muted" />
+            <h2 className="mt-3 text-xl font-medium">
               {isStandalone ? "Brak dostępnych filmów" : "Brak dostępnych odcinków"}
             </h2>
-            <p className="mt-2 max-w-md text-sm leading-relaxed text-neutral-400">
+            <p className="mt-2 max-w-md text-sm text-sh-secondary">
               {isStandalone
                 ? "Nie ma tu jeszcze filmów spoza seriali. Zajrzyj ponownie później."
                 : "Odcinki dla tej kategorii pojawią się wkrótce. Zajrzyj tu ponownie później."}
@@ -92,17 +89,14 @@ async function CategoryContent({ params }: CategoryPageProps) {
           </div>
         ) : (
           [...seasons.entries()].map(([seasonNumber, seasonVideos]) => (
-            <section
-              key={seasonNumber ?? "poza-sezonem"}
-              className="mb-12"
-            >
+            <section key={seasonNumber ?? "poza-sezonem"}>
               {seasonNumber !== null && (
-                <h2 className="mb-8 border-l-4 border-purple-600 pl-4 text-2xl font-semibold text-white">
+                <h2 className="mb-4 border-l-4 border-purple-500 pl-3 text-2xl font-medium tabular-nums">
                   Sezon {seasonNumber}
                 </h2>
               )}
 
-              <div className="flex flex-col gap-6">
+              <div className="flex flex-col gap-4">
                 {seasonVideos.map((video) => {
                   const rating = video.average_rating;
                   const views =
@@ -112,37 +106,16 @@ async function CategoryContent({ params }: CategoryPageProps) {
                   const description = video.description ?? "";
 
                   return (
-                    <Link
+                    <CatalogRow
                       key={video.id}
                       href={`/watch/${video.id}`}
-                      className="group flex flex-col gap-6 rounded-xl border border-transparent p-4 transition-all duration-300 hover:border-white/5 hover:bg-neutral-900/50 md:flex-row"
-                    >
-                      <div className="w-full shrink-0 md:w-80">
-                        <VideoThumbnail src={video.thumbnail_url} alt={title} />
-
-                        <div className="mt-1 flex items-center gap-4 text-xs text-neutral-400">
-                          <span className="flex items-center gap-1.5">
-                            <StarRating value={rating} size="sm" />
-                            <span className="font-medium">{rating.toFixed(1)}</span>
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Eye className="h-3 w-3" /> {views}
-                          </span>
-                          <WatchlistButton videoId={video.id} variant="card" />
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col justify-start py-2">
-                        <h3 className="mb-3 text-2xl font-bold text-white transition-colors group-hover:text-purple-400">
-                          {label ? `${label} - ${title}` : title}
-                        </h3>
-                        {description && (
-                          <p className="line-clamp-3 max-w-xl text-base leading-relaxed text-neutral-400">
-                            {description}
-                          </p>
-                        )}
-                      </div>
-                    </Link>
+                      title={title}
+                      variant="episode"
+                      label={label ?? undefined}
+                      description={description}
+                      thumbnail={video.thumbnail_url}
+                      stats={{ id: video.id, rating, views }}
+                    />
                   );
                 })}
               </div>

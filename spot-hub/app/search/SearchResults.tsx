@@ -1,14 +1,14 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import VideoThumbnail from "@/components/VideoThumbnail";
+import CatalogRow from "@/components/CatalogRow";
 import { useSearchParams } from "next/navigation";
-import { Eye, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useSearchIndex } from "@/components/useSearchIndex";
-import StarRating from "@/components/StarRating";
-import WatchlistButton from "@/components/WatchlistButton";
 import { resultLabel, type SearchResult } from "@/lib/search-utils";
+
+const feedback = "transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
+const statusStyle = "rounded-xl border border-sh-line bg-sh-card p-6 text-center text-sm text-sh-secondary wrap-anywhere";
 
 export default function SearchResults() {
   const query = useSearchParams().get("q") ?? "";
@@ -27,34 +27,34 @@ export default function SearchResults() {
 
   return (
     <>
-      <header className="mb-12">
+      <header className="mb-8">
         <form role="search" className="flex gap-3" onSubmit={event => {
           event.preventDefault();
           update(text.trim());
         }}>
-          <div className="flex min-w-0 flex-1 items-center rounded-xl border border-neutral-800 bg-neutral-900 pl-4 pr-2 focus-within:border-[#cb6ce6]">
-            <label className="flex min-w-0 flex-1 items-center gap-3">
-              <Search className="size-5 shrink-0 text-neutral-400" />
+          <div className={`flex h-11 min-w-0 flex-1 items-center rounded-lg border border-sh-line bg-sh-page pl-3 pr-1 focus-within:border-purple-500 ${feedback}`}>
+            <label className="flex min-w-0 flex-1 items-center gap-2">
+              <Search size={18} strokeWidth={1.5} className="shrink-0 text-sh-muted" />
               <input ref={input} type="text" enterKeyHint="search" aria-label="Szukaj filmów i seriali" placeholder="Szukaj filmów i seriali"
                 value={text} onChange={event => update(event.target.value)}
-                className="min-w-0 flex-1 bg-transparent py-4 text-lg outline-none" />
+                className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none placeholder:text-sh-muted" />
             </label>
             {text && (
               <button type="button" aria-label="Wyczyść wyszukiwanie"
-                className="shrink-0 rounded-md p-2 text-neutral-400 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-neutral-400"
+                className={`grid size-10 shrink-0 place-items-center rounded-lg text-sh-secondary hover:bg-sh-hover hover:text-sh-text focus-visible:ring-2 focus-visible:ring-sh-secondary ${feedback}`}
                 onClick={() => {
                   update("");
                   input.current?.focus();
                 }}>
-                <X className="size-4" aria-hidden="true" />
+                <X size={18} strokeWidth={1.5} aria-hidden="true" />
               </button>
             )}
           </div>
-          <button type="submit" className="rounded-xl bg-[#cb6ce6] px-4 font-bold text-neutral-950 hover:brightness-110 md:px-8">Szukaj</button>
+          <button type="submit" className={`sh-primary h-11 px-4 py-2 ${feedback}`}>Szukaj</button>
         </form>
       </header>
       {text.trim() ? <Matches query={text.trim()} /> : (
-        <p className="text-neutral-400">Wpisz frazę, aby znaleźć film lub serial.</p>
+        <p className={statusStyle}>Wpisz frazę, aby znaleźć film lub serial.</p>
       )}
     </>
   );
@@ -64,13 +64,13 @@ function Matches({ query }: { query: string }) {
   const index = useSearchIndex();
   const results = useMemo(() => index?.search(query) ?? [], [index, query]);
   if (!index || !results.length) return (
-    <p role="status" className="text-neutral-400 wrap-anywhere">
+    <p role="status" className={statusStyle}>
       {index === undefined ? "Ładowanie…" : index === null ? "Nie udało się pobrać filmów." : `Nie znaleziono wyników dla „${query}”`}
     </p>
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {results.map(item => <ResultCard key={item.href} item={item} />)}
     </div>
   );
@@ -80,31 +80,15 @@ function ResultCard({ item }: { item: SearchResult }) {
   const rating = item.video.rating_count === 0 ? 0 : (item.video.average_rating ?? 0);
   const { video, title } = item;
   const label = resultLabel(item);
-  const cardTitle = item.type === "video" && label ? `${label} - ${title}` : title;
   const description = item.type === "series" ? item.description : video.description;
   return (
-    <Link href={item.href} className="group flex flex-col gap-6 rounded-xl border border-transparent p-4 transition-all duration-300 hover:border-white/5 hover:bg-neutral-900/50 md:flex-row">
-      <div className="w-full shrink-0 md:w-80">
-        <VideoThumbnail src={video.thumbnail_url} alt={cardTitle} />
-        <div className="mt-1 flex items-center gap-4 text-xs text-neutral-400">
-          {item.type === "series" ? <span className="text-[#cb6ce6]">{label}</span> : (
-            <>
-              <span className="flex items-center gap-1.5">
-                <StarRating value={rating} size="sm" />
-                <span className="font-medium">{rating.toFixed(1)}</span>
-              </span>
-              <span className="flex items-center gap-1"><Eye className="h-3 w-3" /> {video.views_count ?? 0}</span>
-              <WatchlistButton videoId={video.id} variant="card" />
-            </>
-          )}
-        </div>
-      </div>
-      <div className="flex min-w-0 flex-col justify-start py-2 wrap-anywhere">
-        <h3 className="mb-3 text-2xl font-bold text-white transition-colors group-hover:text-purple-400">
-          {cardTitle}
-        </h3>
-        {description && <p className="line-clamp-3 max-w-xl text-base leading-relaxed text-neutral-400">{description}</p>}
-      </div>
-    </Link>
+    <CatalogRow
+      href={item.href}
+      title={title}
+      label={label}
+      description={description}
+      thumbnail={video.thumbnail_url}
+      stats={item.type === "video" ? { id: video.id, rating, views: video.views_count ?? 0 } : undefined}
+    />
   );
 }

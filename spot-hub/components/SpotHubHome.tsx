@@ -83,14 +83,14 @@ export default function SpotHubHome({ hero, popularVideos }: HomePageData) {
               const label = series ? `${series} - ${cardTitle}` : cardTitle;
 
               return (
-                <article key={video.id} className={`relative flex min-w-0 flex-col rounded-xl bg-sh-card p-4 hover:bg-sh-hover ${feedback}`}>
+                <article key={video.id} className="relative flex min-w-0 flex-col">
                   <Link
                     href={`/watch/${video.id}`}
                     aria-label={label}
-                    className="block grow wrap-anywhere after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-sh-secondary"
+                    className="group block grow wrap-anywhere after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-sh-secondary"
                   >
-                    <VideoThumbnail src={video.thumbnail_url} alt={label} showPlayOnHover={false} className="rounded-lg border border-sh-line" />
-                    <h3 className="mt-3 text-sm font-medium tabular-nums">{cardTitle}</h3>
+                    <VideoThumbnail src={video.thumbnail_url} alt={label} showPlayOnHover={false} className="rounded-lg" />
+                    <h3 className={`mt-3 text-base font-medium tabular-nums group-hover:text-purple-400 ${feedback}`}>{cardTitle}</h3>
                     {series && <p className="mt-1 text-xs tabular-nums text-sh-muted">{series}</p>}
                   </Link>
                   <div className="mt-1 flex min-h-10 flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-sh-muted lg:max-xl:gap-1">
@@ -100,7 +100,7 @@ export default function SpotHubHome({ hero, popularVideos }: HomePageData) {
                     </span>
                     <div className="ml-auto flex items-center gap-2 lg:max-xl:gap-1">
                       <span className="flex items-center gap-2 lg:max-xl:gap-1"><Eye size={18} strokeWidth={1.5} /> {video.views_count ?? 0}</span>
-                      <WatchlistButton videoId={video.id} variant="home" className="-mr-2" />
+                      <WatchlistButton videoId={video.id} variant="home" />
                     </div>
                   </div>
                 </article>

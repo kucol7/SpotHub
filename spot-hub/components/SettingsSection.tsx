@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { AlertCircle } from "lucide-react";
+import { feedback, focus, heading, Notice } from "./ProfilePageUI";
 import { createClient } from "../lib/supabase/client";
 
 const AUTOPLAY_STORAGE_KEY = "spothub_autoplay";
@@ -19,10 +19,10 @@ type SettingRowProps = {
 
 function SettingRow({ title, description, control }: SettingRowProps) {
   return (
-    <div className="flex items-center justify-between gap-6 border-b border-zinc-800/80 py-5">
-      <div className="max-w-xl">
-        <h2 className="text-base font-medium text-white">{title}</h2>
-        <p className="mt-1 text-sm leading-relaxed text-zinc-400">
+    <div className="flex w-full items-center justify-between gap-4 border-b border-sh-line py-5">
+      <div className="min-w-0 wrap-anywhere">
+        <h2 className="text-xl font-medium">{title}</h2>
+        <p className="mt-1 text-base leading-relaxed text-sh-secondary">
           {description}
         </p>
       </div>
@@ -97,8 +97,8 @@ export default function SettingsSection({
   }
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-white">Ustawienia</h1>
+    <div className="w-full bg-sh-page text-sh-text">
+      <h1 className={heading}>Ustawienia</h1>
 
       <div className="mt-2">
         <SettingRow
@@ -111,13 +111,13 @@ export default function SettingsSection({
               aria-checked={isAutoplayEnabled}
               aria-label="Autoodtwarzanie"
               onClick={handleAutoplayToggle}
-              className={`relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full transition-colors duration-200 ${
-                isAutoplayEnabled ? "bg-purple-600" : "bg-zinc-700"
+              className={`inline-flex h-6 w-11 cursor-pointer items-center rounded-full ${feedback} ${focus} ${
+                isAutoplayEnabled ? "bg-purple-500" : "bg-sh-hover ring-1 ring-sh-muted"
               }`}
             >
               <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-200 ${
-                  isAutoplayEnabled ? "translate-x-6" : "translate-x-1"
+                className={`inline-block size-4 rounded-full transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                  isAutoplayEnabled ? "translate-x-6 bg-sh-page" : "translate-x-1 bg-sh-text"
                 }`}
               />
             </button>
@@ -126,10 +126,7 @@ export default function SettingsSection({
       </div>
 
       {error && (
-        <div className="mt-4 flex items-start gap-3 rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">
-          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
-          <span>{error}</span>
-        </div>
+        <div className="mt-4"><Notice error>{error}</Notice></div>
       )}
     </div>
   );

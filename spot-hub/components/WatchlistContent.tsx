@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import VideoThumbnail from "@/components/VideoThumbnail";
-import { ArrowDownUp, Bookmark, Check, Eye } from "lucide-react";
+import ProfileSort from "./ProfileSort";
+import CatalogRow from "./CatalogRow";
+import { Bookmark, Eye } from "lucide-react";
+import { EmptyLibrary, heading, icon } from "./ProfilePageUI";
 import StarRating from "./StarRating";
 import WatchlistButton from "./WatchlistButton";
 
@@ -74,71 +75,21 @@ export default function WatchlistContent({
   }
 
   return (
-    <div>
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Do obejrzenia</h1>
-
+    <div className="max-w-7xl text-sh-text">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className={heading}>Do obejrzenia</h1>
         {!isEmpty && (
-          <div className="relative" ref={menuRef}>
-            <button
-              type="button"
-              onClick={() => setMenuOpen((prev) => !prev)}
-              className="flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-neutral-400 transition-colors hover:text-white"
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-            >
-              <ArrowDownUp className="h-4 w-4" />
-              Sortuj
-            </button>
-
-            {menuOpen && (
-              <div className="absolute right-0 z-10 mt-1 w-56 rounded-md border border-neutral-800 bg-neutral-900 py-1 shadow-lg">
-                {SORT_OPTIONS.map((option) => {
-                  const active = sort === option.value;
-                  return (
-                    <button
-                      key={option.value}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setSort(option.value);
-                        setMenuOpen(false);
-                      }}
-                      className={`flex w-full items-center justify-between px-4 py-2 text-left text-sm transition-colors ${
-                        active
-                          ? "text-white"
-                          : "text-neutral-400 hover:bg-neutral-800 hover:text-white"
-                      }`}
-                    >
-                      <span>{option.label}</span>
-                      {active && <Check className="h-4 w-4 text-purple-500" />}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+          <div className="relative ml-auto" ref={menuRef}>
+            <ProfileSort options={SORT_OPTIONS} value={sort} open={menuOpen} onOpen={setMenuOpen} onSelect={setSort} />
           </div>
         )}
       </div>
-
       {isEmpty ? (
-        <div className="mt-20 flex flex-col items-center justify-center text-center">
-          <div className="flex h-20 w-20 items-center justify-center rounded-full border border-neutral-800 bg-neutral-900">
-            <Bookmark className="h-9 w-9 text-neutral-600" />
-          </div>
-          <h2 className="mt-6 text-2xl font-bold">
-            Twoja lista Do Obejrzenia jest pusta!
-          </h2>
-          <p className="mt-2 text-neutral-400">Odkrywaj więcej filmów</p>
-          <Link
-            href="/"
-            className="mt-6 rounded-full bg-purple-600 px-8 py-3 font-semibold text-white transition-colors hover:bg-purple-700"
-          >
-            Przeglądaj
-          </Link>
-        </div>
+        <EmptyLibrary symbol={Bookmark} title="Twoja lista Do Obejrzenia jest pusta!" href="/" action="Przeglądaj">
+          Odkrywaj więcej filmów
+        </EmptyLibrary>
       ) : (
-        <div className="mt-8 flex flex-col gap-6">
+        <div className="mt-8 flex flex-col gap-4">
           {sorted.map((item) => {
             const label = formatEpisodeLabel(item.season, item.episode);
             const title = item.title ?? "Bez tytułu";
@@ -147,27 +98,27 @@ export default function WatchlistContent({
               typeof item.views_count === "number" ? item.views_count : 0;
 
             return (
-              <Link
-                key={item.id}
-                href={`/watch/${item.id}`}
-                className="group flex flex-col gap-6 rounded-xl border border-transparent p-4 transition-all duration-300 hover:border-white/5 hover:bg-neutral-900/50 md:flex-row"
-              >
-                <div className="w-full shrink-0 md:w-80">
-                  <VideoThumbnail src={item.thumbnail_url} alt={title} />
-
-                  <div className="mt-1 flex items-center gap-4 text-xs text-neutral-400">
-                    <span className="flex items-center gap-1.5">
-                      <StarRating value={item.rating} size="sm" />
-                      <span className="font-medium">{item.rating.toFixed(1)}</span>
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Eye className="h-3 w-3" /> {views}
-                    </span>
+              <div key={item.id} className="pb-4 [&>article]:pb-0 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-sh-secondary">
+                <CatalogRow
+                  href={`/watch/${item.id}`}
+                  title={title}
+                  variant="episode"
+                  label={label ?? undefined}
+                  description={description}
+                  thumbnail={item.thumbnail_url}
+                />
+                <div className="mt-1 flex min-h-10 max-w-full flex-wrap items-center justify-between gap-1 text-xs tabular-nums text-sh-muted md:w-80">
+                  <span className="flex items-center gap-1 sm:gap-2">
+                    <StarRating value={item.rating} className="[&_svg]:size-[18px] [&_svg]:stroke-[1.5] max-sm:[&_span]:gap-0" />
+                    <span aria-hidden="true">{item.rating.toFixed(1)}</span>
+                  </span>
+                  <div className="ml-auto flex items-center gap-1 sm:gap-2">
+                    <span className="flex items-center gap-1 sm:gap-2"><Eye {...icon} /> {views}</span>
                     <WatchlistButton
                       videoId={item.id}
                       userId={userId}
                       initialInWatchlist
-                      variant="card"
+                      variant="home"
                       onToggle={(next) => {
                         if (!next) {
                           handleRemoved(item.id);
@@ -176,18 +127,7 @@ export default function WatchlistContent({
                     />
                   </div>
                 </div>
-
-                <div className="flex flex-col justify-start py-2">
-                  <h3 className="mb-3 text-2xl font-bold text-white transition-colors group-hover:text-purple-400">
-                    {label ? `${label} - ${title}` : title}
-                  </h3>
-                  {description && (
-                    <p className="line-clamp-3 max-w-xl text-base leading-relaxed text-neutral-400">
-                      {description}
-                    </p>
-                  )}
-                </div>
-              </Link>
+              </div>
             );
           })}
         </div>
@@ -195,4 +135,3 @@ export default function WatchlistContent({
     </div>
   );
 }
-

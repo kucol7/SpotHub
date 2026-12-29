@@ -1,18 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import VideoThumbnail from "./VideoThumbnail";
-import {
-  ArrowDownUp,
-  Check,
-  Eye,
-  Film,
-  Loader2,
-  MoreHorizontal,
-  Trash2,
-} from "lucide-react";
-import StarRating from "./StarRating";
+import ProfileSort from "./ProfileSort";
+import FavoriteCard from "./FavoriteCard";
+import { Film, Loader2, MoreHorizontal, Trash2 } from "lucide-react";
+import { EmptyLibrary, feedback, heading, icon, iconButton, Notice } from "./ProfilePageUI";
 import { createClient } from "../lib/supabase/client";
 import { useUserLibrary } from "./user-library-context";
 
@@ -64,16 +56,6 @@ function formatDate(value: string): string {
     month: "2-digit",
     year: "numeric",
   }).format(date);
-}
-
-function formatEpisodeLabel(
-  season: number | null,
-  episode: number | null,
-): string | null {
-  if (season === null || episode === null) {
-    return null;
-  }
-  return `S${season}E${episode}`;
 }
 
 export default function CatalogContent({
@@ -161,117 +143,60 @@ export default function CatalogContent({
     }
   }
 
-  if (isEmpty) {
-    return (
-      <div>
-        <h1 className="text-3xl font-bold">Mój Katalog</h1>
-
-        <div className="mt-20 flex flex-col items-center justify-center text-center">
-          <div className="flex h-20 w-20 items-center justify-center rounded-full border border-neutral-800 bg-neutral-900">
-            <Film className="h-9 w-9 text-neutral-600" />
-          </div>
-          <h2 className="mt-6 text-2xl font-bold">Twój katalog jest pusty!</h2>
-          <p className="mt-2 text-neutral-400">Odkrywaj więcej filmów</p>
-          <Link
-            href="/"
-            className="mt-6 rounded-full bg-purple-600 px-8 py-3 font-semibold text-white transition-colors hover:bg-purple-700"
-          >
-            Przeglądaj
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div>
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Mój Katalog</h1>
-
-        <div className="relative" ref={sortRef}>
-          <button
-            type="button"
-            onClick={() => setSortOpen((prev) => !prev)}
-            className="flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-neutral-400 transition-colors hover:text-white"
-            aria-haspopup="menu"
-            aria-expanded={sortOpen}
-          >
-            <ArrowDownUp className="h-4 w-4" />
-            Sortuj
-          </button>
-
-          {sortOpen && (
-            <div className="absolute right-0 z-10 mt-1 w-64 rounded-md border border-neutral-800 bg-neutral-900 py-1 shadow-lg">
-              {SORT_OPTIONS.map((option) => {
-                const active = sort === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setSort(option.value);
-                      setSortOpen(false);
-                    }}
-                    className={`flex w-full items-center justify-between px-4 py-2 text-left text-sm transition-colors ${
-                      active
-                        ? "text-white"
-                        : "text-neutral-400 hover:bg-neutral-800 hover:text-white"
-                    }`}
-                  >
-                    <span>{option.label}</span>
-                    {active && <Check className="h-4 w-4 text-purple-500" />}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+    <div className="text-sh-text">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className={heading}>Mój Katalog</h1>
+        {!isEmpty && (
+          <div className="relative ml-auto" ref={sortRef}>
+            <ProfileSort options={SORT_OPTIONS} value={sort} open={sortOpen} onOpen={setSortOpen} onSelect={setSort} />
+          </div>
+        )}
       </div>
-
-      <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {sorted.map((item) => {
-          const label = formatEpisodeLabel(item.season, item.episode);
-          const title = item.title ?? "Bez tytułu";
-          const views = toViews(item.viewsCount);
-
-          return (
-            <div key={item.id}>
+      {isEmpty ? (
+        <EmptyLibrary symbol={Film} title="Twój katalog jest pusty!" href="/" action="Przeglądaj">
+          Odkrywaj więcej filmów
+        </EmptyLibrary>
+      ) : (
+        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {sorted.map((item) => (
+            <div key={item.id} className="flex min-w-0 flex-col gap-1 [&>article]:grow">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-neutral-400">
-                  {formatDate(item.watchedAt)}
-                </span>
-
+                <span className="text-xs tabular-nums text-sh-muted">{formatDate(item.watchedAt)}</span>
                 <div
                   className="relative"
                   ref={menuId === item.id ? menuRef : undefined}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      setMenuId(null);
+                      event.currentTarget.querySelector("button")?.focus();
+                    }
+                  }}
+                  onBlur={(event) => {
+                    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setMenuId(null);
+                  }}
                 >
                   <button
                     type="button"
                     aria-label="Opcje filmu"
-                    aria-haspopup="menu"
                     aria-expanded={menuId === item.id}
-                    onClick={() =>
-                      setMenuId((prev) => (prev === item.id ? null : item.id))
-                    }
-                    className="rounded-md p-1 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-white"
+                    onClick={() => setMenuId((prev) => prev === item.id ? null : item.id)}
+                    className={`border border-sh-line bg-sh-panel ${iconButton}`}
                   >
-                    <MoreHorizontal className="h-5 w-5" />
+                    <MoreHorizontal {...icon} />
                   </button>
-
                   {menuId === item.id && (
-                    <div className="absolute right-0 z-20 mt-1 w-44 rounded-md border border-neutral-800 bg-neutral-900 py-1 shadow-lg">
+                    <div className="sh-panel absolute right-0 z-20 mt-2 w-48 p-2">
                       <button
                         type="button"
-                        role="menuitem"
                         onClick={() => handleDelete(item.id)}
                         disabled={deletingId === item.id}
-                        className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-400 transition-colors hover:bg-neutral-800 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-60"
+                        className={`sh-menu-row cursor-pointer text-red-400! hover:text-red-300! focus-visible:inset-ring focus-visible:inset-ring-sh-secondary focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${feedback}`}
                       >
                         {deletingId === item.id ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <Loader2 {...icon} className="animate-spin motion-reduce:animate-none" />
                         ) : (
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 {...icon} />
                         )}
                         Usuń z katalogu
                       </button>
@@ -279,39 +204,14 @@ export default function CatalogContent({
                   )}
                 </div>
               </div>
-
-              <p className="mt-1 text-base font-bold text-white">
-                {item.seriesName ?? "Film"}
-              </p>
-
-              <Link href={`/watch/${item.id}`} className="group mt-3 block">
-                <VideoThumbnail src={item.thumbnailUrl} alt={title} />
-              </Link>
-
-              <Link
-                href={`/watch/${item.id}`}
-                className="mt-3 block font-bold text-white transition-colors hover:text-purple-400"
-              >
-                {label ? `${label} - ${title}` : title}
-              </Link>
-
-              <div className="mt-2 flex items-center gap-4 text-xs text-neutral-400">
-                <span className="flex items-center gap-1.5">
-                  <StarRating value={item.rating} size="sm" />
-                  <span className="font-medium">{item.rating.toFixed(1)}</span>
-                </span>
-                <span className="flex items-center gap-1">
-                  <Eye className="h-3 w-3" /> {views}
-                </span>
-              </div>
+              <FavoriteCard video={item} />
             </div>
-          );
-        })}
-      </div>
-
+          ))}
+        </div>
+      )}
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-2 text-sm font-medium text-white shadow-lg">
-          {toast}
+        <div className="fixed bottom-6 left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2">
+          <Notice error>{toast}</Notice>
         </div>
       )}
     </div>

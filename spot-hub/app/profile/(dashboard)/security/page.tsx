@@ -3,17 +3,9 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import {
-  AlertCircle,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  Loader2,
-  Lock,
-  ShieldAlert,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Eye, EyeOff, Loader2, Lock, ShieldAlert, Trash2 } from "lucide-react";
+import ProfileDialog from "@/components/ProfileDialog";
+import { danger, feedback, focus, iconButton, field, heading, icon, Notice, panel, primary, secondary } from "@/components/ProfilePageUI";
 import { createClient } from "../../../../lib/supabase/client";
 
 function getPasswordErrorMessage(error: unknown): string {
@@ -55,7 +47,7 @@ export default function SecurityPage() {
   const [resettingPassword, setResettingPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [resetMessage, setResetMessage] = useState<string | null>(null);
+  const [resetMessage, setResetMessage] = useState<{ text: string; error: boolean } | null>(null);
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
@@ -163,9 +155,7 @@ export default function SecurityPage() {
     setResetMessage(null);
 
     if (!email) {
-      setResetMessage(
-        "Nie udało się pobrać adresu e-mail. Zaloguj się ponownie.",
-      );
+      setResetMessage({ error: true, text: "Nie udało się pobrać adresu e-mail. Zaloguj się ponownie." });
       return;
     }
 
@@ -176,19 +166,13 @@ export default function SecurityPage() {
       const { error } = await supabase.auth.resetPasswordForEmail(email);
 
       if (error) {
-        setResetMessage(
-          "Nie udało się wysłać linku resetującego. Spróbuj ponownie.",
-        );
+        setResetMessage({ error: true, text: "Nie udało się wysłać linku resetującego. Spróbuj ponownie." });
         return;
       }
 
-      setResetMessage(
-        `Link do zresetowania hasła został wysłany na adres ${email}.`,
-      );
+      setResetMessage({ error: false, text: `Link do zresetowania hasła został wysłany na adres ${email}.` });
     } catch {
-      setResetMessage(
-        "Nie udało się wysłać linku resetującego. Spróbuj ponownie.",
-      );
+      setResetMessage({ error: true, text: "Nie udało się wysłać linku resetującego. Spróbuj ponownie." });
     } finally {
       setResettingPassword(false);
     }
@@ -246,282 +230,248 @@ export default function SecurityPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24">
-        <Loader2 className="h-8 w-8 animate-spin text-purple-500" />
+        <Loader2 {...icon} className="animate-spin motion-reduce:animate-none text-purple-500" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-xl">
-      <h1 className="text-3xl font-bold">Zmiana hasła</h1>
-
-      <form onSubmit={handlePasswordSubmit} className="mt-8 space-y-6">
-        <div className="space-y-2">
-          <label
-            htmlFor="currentPassword"
-            className="text-sm font-medium text-neutral-300"
-          >
-            Stare hasło
-          </label>
-          <div className="relative">
-            <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
-            <input
-              id="currentPassword"
-              type={showCurrentPassword ? "text" : "password"}
-              value={currentPassword}
-              onChange={(event) => {
-                setCurrentPassword(event.target.value);
-                setError(null);
-                setSuccess(null);
-              }}
-              autoComplete="current-password"
-              required
-              className="w-full rounded-lg border border-neutral-700 bg-neutral-800 p-3 pl-11 pr-11 text-white placeholder-neutral-500 outline-none transition focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
-            />
-            <button
-              type="button"
-              onClick={() => setShowCurrentPassword((value) => !value)}
-              aria-label={
-                showCurrentPassword ? "Ukryj hasło" : "Pokaż hasło"
-              }
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 transition hover:text-white"
+    <div className="mx-auto max-w-xl">
+      <h1 className={heading}>Zmiana hasła</h1>
+      <div className={`mt-8 ${panel}`}>
+        <form onSubmit={handlePasswordSubmit} className="space-y-6">
+          <div className="space-y-2">
+            <label
+              htmlFor="currentPassword"
+              className="block text-xs font-normal text-sh-secondary"
             >
-              {showCurrentPassword ? (
-                <EyeOff className="h-5 w-5" />
-              ) : (
-                <Eye className="h-5 w-5" />
-              )}
-            </button>
+              Stare hasło
+            </label>
+            <div className="relative">
+              <Lock {...icon} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sh-muted" />
+              <input
+                id="currentPassword"
+                type={showCurrentPassword ? "text" : "password"}
+                value={currentPassword}
+                onChange={(event) => {
+                  setCurrentPassword(event.target.value);
+                  setError(null);
+                  setSuccess(null);
+                }}
+                autoComplete="current-password"
+                required
+                className={`${field} h-11 pr-12`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowCurrentPassword((value) => !value)}
+                aria-label={
+                  showCurrentPassword ? "Ukryj hasło" : "Pokaż hasło"
+                }
+                className={`absolute right-1 top-1/2 -translate-y-1/2 ${iconButton}`}
+              >
+                {showCurrentPassword ? (
+                  <EyeOff {...icon} />
+                ) : (
+                  <Eye {...icon} />
+                )}
+              </button>
+            </div>
           </div>
-        </div>
 
-        <div className="space-y-2">
-          <label
-            htmlFor="newPassword"
-            className="text-sm font-medium text-neutral-300"
-          >
-            Nowe hasło
-          </label>
-          <div className="relative">
-            <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
-            <input
-              id="newPassword"
-              type={showNewPassword ? "text" : "password"}
-              value={newPassword}
-              onChange={(event) => {
-                setNewPassword(event.target.value);
-                setError(null);
-                setSuccess(null);
-              }}
-              autoComplete="new-password"
-              minLength={6}
-              required
-              className="w-full rounded-lg border border-neutral-700 bg-neutral-800 p-3 pl-11 pr-11 text-white placeholder-neutral-500 outline-none transition focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
-            />
-            <button
-              type="button"
-              onClick={() => setShowNewPassword((value) => !value)}
-              aria-label={showNewPassword ? "Ukryj hasło" : "Pokaż hasło"}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 transition hover:text-white"
+          <div className="space-y-2">
+            <label
+              htmlFor="newPassword"
+              className="block text-xs font-normal text-sh-secondary"
             >
-              {showNewPassword ? (
-                <EyeOff className="h-5 w-5" />
-              ) : (
-                <Eye className="h-5 w-5" />
-              )}
-            </button>
+              Nowe hasło
+            </label>
+            <div className="relative">
+              <Lock {...icon} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sh-muted" />
+              <input
+                id="newPassword"
+                type={showNewPassword ? "text" : "password"}
+                value={newPassword}
+                onChange={(event) => {
+                  setNewPassword(event.target.value);
+                  setError(null);
+                  setSuccess(null);
+                }}
+                autoComplete="new-password"
+                minLength={6}
+                required
+                className={`${field} h-11 pr-12`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowNewPassword((value) => !value)}
+                aria-label={showNewPassword ? "Ukryj hasło" : "Pokaż hasło"}
+                className={`absolute right-1 top-1/2 -translate-y-1/2 ${iconButton}`}
+              >
+                {showNewPassword ? (
+                  <EyeOff {...icon} />
+                ) : (
+                  <Eye {...icon} />
+                )}
+              </button>
+            </div>
           </div>
-        </div>
 
-        <div className="space-y-2">
-          <label
-            htmlFor="confirmPassword"
-            className="text-sm font-medium text-neutral-300"
-          >
-            Potwierdź nowe hasło
-          </label>
-          <div className="relative">
-            <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
-            <input
-              id="confirmPassword"
-              type={showConfirmPassword ? "text" : "password"}
-              value={confirmPassword}
-              onChange={(event) => {
-                setConfirmPassword(event.target.value);
-                setError(null);
-                setSuccess(null);
-              }}
-              autoComplete="new-password"
-              minLength={6}
-              required
-              className="w-full rounded-lg border border-neutral-700 bg-neutral-800 p-3 pl-11 pr-11 text-white placeholder-neutral-500 outline-none transition focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
-            />
-            <button
-              type="button"
-              onClick={() => setShowConfirmPassword((value) => !value)}
-              aria-label={
-                showConfirmPassword ? "Ukryj hasło" : "Pokaż hasło"
-              }
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 transition hover:text-white"
+          <div className="space-y-2">
+            <label
+              htmlFor="confirmPassword"
+              className="block text-xs font-normal text-sh-secondary"
             >
-              {showConfirmPassword ? (
-                <EyeOff className="h-5 w-5" />
-              ) : (
-                <Eye className="h-5 w-5" />
-              )}
-            </button>
+              Potwierdź nowe hasło
+            </label>
+            <div className="relative">
+              <Lock {...icon} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sh-muted" />
+              <input
+                id="confirmPassword"
+                type={showConfirmPassword ? "text" : "password"}
+                value={confirmPassword}
+                onChange={(event) => {
+                  setConfirmPassword(event.target.value);
+                  setError(null);
+                  setSuccess(null);
+                }}
+                autoComplete="new-password"
+                minLength={6}
+                required
+                className={`${field} h-11 pr-12`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword((value) => !value)}
+                aria-label={
+                  showConfirmPassword ? "Ukryj hasło" : "Pokaż hasło"
+                }
+                className={`absolute right-1 top-1/2 -translate-y-1/2 ${iconButton}`}
+              >
+                {showConfirmPassword ? (
+                  <EyeOff {...icon} />
+                ) : (
+                  <Eye {...icon} />
+                )}
+              </button>
+            </div>
           </div>
-        </div>
 
-        {error && (
-          <div className="flex items-start gap-3 rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
-            <span>{error}</span>
-          </div>
+          {error && <Notice error>{error}</Notice>}
+          {success && <Notice>{success}</Notice>}
+
+          <button
+            type="submit"
+            disabled={changingPassword}
+            className={primary}
+          >
+            {changingPassword && <Loader2 {...icon} className="animate-spin motion-reduce:animate-none" />}
+            {changingPassword ? "Zmienianie..." : "Zmień hasło"}
+          </button>
+        </form>
+
+        <div className="mt-4">
+          <button
+            type="button"
+            onClick={handleForgotPassword}
+            disabled={resettingPassword}
+            className={`cursor-pointer rounded-lg text-sm text-sh-secondary underline underline-offset-4 hover:text-purple-400 disabled:cursor-not-allowed disabled:opacity-60 ${focus} ${feedback}`}
+          >
+            {resettingPassword ? "Wysyłanie..." : "Zapomniałeś hasła?"}
+          </button>
+        </div>
+        {resetMessage && (
+          <div className="mt-3"><Notice error={resetMessage.error}>{resetMessage.text}</Notice></div>
         )}
-
-        {success && (
-          <div className="flex items-start gap-3 rounded-lg border border-green-500/20 bg-green-500/10 p-3 text-sm text-green-400">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
-            <span>{success}</span>
-          </div>
-        )}
-
-        <button
-          type="submit"
-          disabled={changingPassword}
-          className="flex items-center gap-2 rounded-lg bg-purple-600 px-6 py-3 font-semibold text-white transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {changingPassword && <Loader2 className="h-5 w-5 animate-spin" />}
-          {changingPassword ? "Zmienianie..." : "Zmień hasło"}
-        </button>
-      </form>
-
-      <div className="mt-4">
-        <button
-          type="button"
-          onClick={handleForgotPassword}
-          disabled={resettingPassword}
-          className="text-sm text-neutral-400 underline transition hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {resettingPassword ? "Wysyłanie..." : "Zapomniałeś hasła?"}
-        </button>
       </div>
 
-      {resetMessage && (
-        <div className="mt-3 flex items-start gap-3 rounded-lg border border-blue-500/20 bg-blue-500/10 p-3 text-sm text-blue-400">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
-          <span>{resetMessage}</span>
-        </div>
-      )}
-
-      <section className="mt-16 rounded-md border border-red-500/50 bg-red-950/10 p-6">
+      <section className={`mt-8 ${panel}`}>
         <div className="flex items-center gap-2">
-          <ShieldAlert className="h-5 w-5 text-red-400" />
-          <h2 className="text-lg font-semibold text-red-400">
+          <ShieldAlert {...icon} className="text-red-400" />
+          <h2 className="text-xl font-medium text-red-400">
             Strefa zagrożenia
           </h2>
         </div>
-        <p className="mt-2 text-sm text-neutral-400">
+        <p className="mt-2 text-base leading-relaxed text-sh-secondary">
           Usunięcie konta jest nieodwracalne. Wszystkie Twoje dane oraz profil
           zostaną trwale usunięte.
         </p>
         <button
           type="button"
           onClick={openDeleteModal}
-          className="mt-4 flex items-center gap-2 rounded-lg bg-red-600 px-6 py-3 font-semibold text-white transition hover:bg-red-700"
+          className={`mt-4 ${danger}`}
         >
-          <Trash2 className="h-5 w-5" />
+          <Trash2 {...icon} />
           Usuń konto
         </button>
       </section>
 
       {deleteModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4">
-          <div className="relative w-full max-w-md rounded-2xl border border-neutral-800 bg-neutral-900 p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold">Usuń konto</h2>
+        <ProfileDialog title="Usuń konto" onDismiss={closeDeleteModal} busy={deleting}>
+          <p className="text-sm text-sh-secondary">
+            Ta operacja jest nieodwracalna. Podaj swoje hasło, aby potwierdzić
+            usunięcie konta.
+          </p>
+
+          <div className="mt-4 space-y-2">
+            <label
+              htmlFor="deletePassword"
+              className="block text-xs font-normal text-sh-secondary"
+            >
+              Hasło
+            </label>
+            <div className="relative">
+              <Lock {...icon} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sh-muted" />
+              <input
+                id="deletePassword"
+                type={showDeletePassword ? "text" : "password"}
+                value={deletePassword}
+                onChange={(event) => {
+                  setDeletePassword(event.target.value);
+                  setDeleteError(null);
+                }}
+                autoComplete="current-password"
+                className={`${field} h-11 pr-12`}
+              />
               <button
                 type="button"
-                onClick={closeDeleteModal}
-                disabled={deleting}
-                aria-label="Zamknij"
-                className="rounded-md p-1 text-neutral-400 transition hover:bg-neutral-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                onClick={() => setShowDeletePassword((value) => !value)}
+                aria-label={
+                  showDeletePassword ? "Ukryj hasło" : "Pokaż hasło"
+                }
+                className={`absolute right-1 top-1/2 -translate-y-1/2 ${iconButton}`}
               >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <p className="text-sm text-neutral-300">
-              Ta operacja jest nieodwracalna. Podaj swoje hasło, aby potwierdzić
-              usunięcie konta.
-            </p>
-
-            <div className="mt-4 space-y-2">
-              <label
-                htmlFor="deletePassword"
-                className="text-sm font-medium text-neutral-300"
-              >
-                Hasło
-              </label>
-              <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
-                <input
-                  id="deletePassword"
-                  type={showDeletePassword ? "text" : "password"}
-                  value={deletePassword}
-                  onChange={(event) => {
-                    setDeletePassword(event.target.value);
-                    setDeleteError(null);
-                  }}
-                  autoComplete="current-password"
-                  className="w-full rounded-lg border border-neutral-700 bg-neutral-800 p-3 pl-11 pr-11 text-white placeholder-neutral-500 outline-none transition focus:border-red-500 focus:ring-1 focus:ring-red-500"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowDeletePassword((value) => !value)}
-                  aria-label={
-                    showDeletePassword ? "Ukryj hasło" : "Pokaż hasło"
-                  }
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 transition hover:text-white"
-                >
-                  {showDeletePassword ? (
-                    <EyeOff className="h-5 w-5" />
-                  ) : (
-                    <Eye className="h-5 w-5" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {deleteError && (
-              <div className="mt-4 flex items-start gap-3 rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">
-                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
-                <span>{deleteError}</span>
-              </div>
-            )}
-
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={closeDeleteModal}
-                disabled={deleting}
-                className="rounded-lg border border-neutral-700 px-5 py-2 text-sm font-semibold text-neutral-300 transition hover:bg-neutral-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Anuluj
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteAccount}
-                disabled={deleting}
-                className="flex items-center gap-2 rounded-lg bg-red-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {deleting && <Loader2 className="h-4 w-4 animate-spin" />}
-                {deleting ? "Usuwanie..." : "Potwierdź usunięcie"}
+                {showDeletePassword ? (
+                  <EyeOff {...icon} />
+                ) : (
+                  <Eye {...icon} />
+                )}
               </button>
             </div>
           </div>
-        </div>
+
+          {deleteError && <div className="mt-4"><Notice error>{deleteError}</Notice></div>}
+
+          <div className="mt-6 flex flex-wrap justify-end gap-3">
+            <button
+              type="button"
+              onClick={closeDeleteModal}
+              disabled={deleting}
+              className={secondary}
+            >
+              Anuluj
+            </button>
+            <button
+              type="button"
+              onClick={handleDeleteAccount}
+              disabled={deleting}
+              className={danger}
+            >
+              {deleting && <Loader2 {...icon} className="animate-spin motion-reduce:animate-none" />}
+              {deleting ? "Usuwanie..." : "Potwierdź usunięcie"}
+            </button>
+          </div>
+        </ProfileDialog>
       )}
     </div>
   );

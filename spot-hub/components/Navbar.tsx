@@ -75,7 +75,7 @@ export default function Navbar() {
   }
 
   return (
-    <nav className="sticky top-0 z-50 flex items-center justify-between border-b border-white/5 bg-neutral-950/80 px-3 py-4 backdrop-blur-md sm:px-6 md:px-12">
+    <nav className="sh-navbar sticky top-0 z-50 flex items-center justify-between border-b border-sh-line bg-sh-page px-3 py-4 sm:px-6 md:px-12">
       <div className="flex min-w-0 items-center gap-1 sm:gap-4">
         <button
           type="button"
@@ -84,11 +84,11 @@ export default function Navbar() {
           aria-haspopup="true"
           aria-expanded={navOpen}
           onClick={() => setNavOpen((prev) => !prev)}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-white"
+          className="grid size-10 shrink-0 place-items-center rounded-lg text-sh-secondary hover:bg-sh-hover hover:text-sh-text aria-expanded:bg-sh-hover aria-expanded:text-sh-text"
         >
-          {navOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          {navOpen ? <X size={18} strokeWidth={1.5} /> : <Menu size={18} strokeWidth={1.5} />}
         </button>
-        <Link href="/" className="flex min-w-0 items-center sm:shrink-0">
+        <Link href="/" className="flex min-w-0 items-center rounded-lg sm:shrink-0">
           <Image
             src="/logo.png"
             alt="SPOT HUB"
@@ -106,10 +106,10 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`whitespace-nowrap rounded-md px-3 py-1.5 transition-colors ${
+                className={`whitespace-nowrap rounded-lg px-3 py-2 ${
                   isActive
-                    ? "bg-neutral-800 text-white hover:bg-neutral-700"
-                    : "text-neutral-400 hover:text-white"
+                    ? "bg-sh-hover text-sh-text"
+                    : "text-sh-secondary hover:text-sh-text"
                 }`}
               >
                 {link.name}
@@ -118,7 +118,7 @@ export default function Navbar() {
           })}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-3 sm:gap-5">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <NavbarSearch />
         {!authReady ? null : user ? (
           <div className="relative" ref={menuRef}>
@@ -128,7 +128,7 @@ export default function Navbar() {
               aria-haspopup="true"
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((prev) => !prev)}
-              className="flex items-center gap-2 rounded-full text-sm font-medium text-neutral-300 transition hover:text-white"
+              className="flex h-10 min-w-10 items-center gap-2 rounded-lg px-2 text-sm font-medium text-sh-secondary hover:bg-sh-hover hover:text-sh-text aria-expanded:bg-sh-hover aria-expanded:text-sh-text"
             >
               {avatarUrl ? (
                 <Image
@@ -137,44 +137,46 @@ export default function Navbar() {
                   height={24}
                   src={avatarUrl}
                   alt={`Zdjęcie profilowe użytkownika ${username}`}
-                  className="h-6 w-6 shrink-0 rounded-full border border-neutral-700 object-cover"
+                  className="size-6 shrink-0 rounded-full border border-sh-line object-cover"
                 />
               ) : (
-                <CircleUserRound className="h-6 w-6" />
+                <CircleUserRound size={24} strokeWidth={1.5} />
               )}
               <span className="hidden max-w-[140px] truncate sm:block">{username}</span>
             </button>
 
-            {menuOpen && (
-              <div className="absolute right-0 mt-2 w-48 bg-neutral-900 border border-neutral-800 rounded-md shadow-lg z-50 py-1">
-                <Link
-                  href="/profile/me"
-                  onClick={() => setMenuOpen(false)}
-                  className="block px-4 py-2 text-sm text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-white"
-                >
-                  Mój profil
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="block w-full text-left px-4 py-2 text-sm text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-white"
-                >
-                  Wyloguj się
-                </button>
-              </div>
-            )}
+            <div
+              aria-hidden={!menuOpen}
+              inert={!menuOpen}
+              className="sh-panel sh-dropdown absolute right-0 top-full z-50 mt-6 w-48 origin-top-right p-2"
+            >
+              <Link
+                href="/profile/me"
+                onClick={() => setMenuOpen(false)}
+                className="sh-menu-row"
+              >
+                Mój profil
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="sh-menu-row"
+              >
+                Wyloguj się
+              </button>
+            </div>
           </div>
         ) : (
           <>
             <Link
               href="/login"
-              className="hidden whitespace-nowrap text-sm font-medium text-neutral-400 transition hover:text-white md:block"
+              className="hidden whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-sh-secondary hover:text-sh-text md:block"
             >
               Zaloguj się
             </Link>
             <Link
               href="/register"
-              className="whitespace-nowrap rounded-full bg-purple-600 px-5 py-2 text-sm font-bold transition hover:bg-purple-700"
+              className="sh-primary whitespace-nowrap px-4 py-2"
             >
               Zarejestruj
             </Link>
@@ -182,61 +184,61 @@ export default function Navbar() {
         )}
       </div>
 
-      {navOpen && (
-        <div
-          ref={navMenuRef}
-          className="absolute left-0 top-full z-50 w-72 rounded-md border border-zinc-800 bg-neutral-900 py-2 shadow-xl"
+      <div
+        ref={navMenuRef}
+        aria-hidden={!navOpen}
+        inert={!navOpen}
+        className="sh-panel sh-dropdown absolute left-0 top-full z-50 mt-2 w-72 origin-top-left p-2"
+      >
+        <Link
+          href="/all"
+          onClick={() => setNavOpen(false)}
+          className="sh-menu-row"
         >
-          <Link
-            href="/all"
-            onClick={() => setNavOpen(false)}
-            className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-200 transition-colors hover:bg-neutral-800 hover:text-white"
-          >
-            <Film className="h-4 w-4 shrink-0 text-purple-400" />
-            Wszystkie filmy
-          </Link>
+          <Film size={18} strokeWidth={1.5} />
+          Wszystkie filmy
+        </Link>
 
-          <div className="my-1 border-t border-zinc-800/80" />
+        <div className="my-2 border-t border-sh-line" />
 
-          <h2 className="px-4 py-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Gry</h2>
-          <Link href="/games/spotle" onClick={() => setNavOpen(false)} className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-200 hover:bg-neutral-800 hover:text-white">
-            <Grid3X3 className="size-4 text-purple-400" />
-            Spotle
-          </Link>
-          <Link href="/games/pytong" onClick={() => setNavOpen(false)} className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-200 hover:bg-neutral-800 hover:text-white">
-            <Gamepad2 className="size-4 text-purple-400" />
-            Pytong
-          </Link>
-          <div className="my-1 border-t border-zinc-800/80" />
+        <h2 className="px-2 py-1 text-xs text-sh-muted">Gry</h2>
+        <Link href="/games/spotle" onClick={() => setNavOpen(false)} className="sh-menu-row">
+          <Grid3X3 size={18} strokeWidth={1.5} />
+          Spotle
+        </Link>
+        <Link href="/games/pytong" onClick={() => setNavOpen(false)} className="sh-menu-row">
+          <Gamepad2 size={18} strokeWidth={1.5} />
+          Pytong
+        </Link>
+        <div className="my-2 border-t border-sh-line" />
 
-          <Link
-            href="/about-us"
-            onClick={() => setNavOpen(false)}
-            className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-200 transition-colors hover:bg-neutral-800 hover:text-white"
-          >
-            <Info className="h-4 w-4 shrink-0 text-purple-400" />
-            O nas
-          </Link>
+        <Link
+          href="/about-us"
+          onClick={() => setNavOpen(false)}
+          className="sh-menu-row"
+        >
+          <Info size={18} strokeWidth={1.5} />
+          O nas
+        </Link>
 
-          <Link
-            href="/terms-of-service"
-            onClick={() => setNavOpen(false)}
-            className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-200 transition-colors hover:bg-neutral-800 hover:text-white"
-          >
-            <FileText className="h-4 w-4 shrink-0 text-purple-400" />
-            Regulamin serwisu
-          </Link>
+        <Link
+          href="/terms-of-service"
+          onClick={() => setNavOpen(false)}
+          className="sh-menu-row"
+        >
+          <FileText size={18} strokeWidth={1.5} />
+          Regulamin serwisu
+        </Link>
 
-          <Link
-            href="/privacy-policy"
-            onClick={() => setNavOpen(false)}
-            className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-neutral-200 transition-colors hover:bg-neutral-800 hover:text-white"
-          >
-            <ShieldCheck className="h-4 w-4 shrink-0 text-purple-400" />
-            Polityka prywatności
-          </Link>
-        </div>
-      )}
+        <Link
+          href="/privacy-policy"
+          onClick={() => setNavOpen(false)}
+          className="sh-menu-row"
+        >
+          <ShieldCheck size={18} strokeWidth={1.5} />
+          Polityka prywatności
+        </Link>
+      </div>
     </nav>
   );
 }

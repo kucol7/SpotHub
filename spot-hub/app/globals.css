@@ -1,7 +1,66 @@
 @import "tailwindcss";
 @theme {
+  --color-sh-page: #0a0a0a;
+  --color-sh-card: #141414;
+  --color-sh-panel: #19191b;
+  --color-sh-hover: #252527;
+  --color-sh-line: rgb(255 255 255 / 8%);
+  --color-sh-text: #ededed;
+  --color-sh-secondary: #b5b5bb;
+  --color-sh-muted: #98989f;
   --color-purple-400: #db8bf2;
   --color-purple-500: #cb6ce6;
   --color-purple-600: #b152cc;
   --color-purple-700: #943db0;
+}
+
+@layer components {
+  .sh-navbar :where(a, button, .sh-field) {
+    transition-property: color, background-color, border-color;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .sh-navbar :where(a, button):focus-visible {
+    outline: 2px solid var(--color-sh-secondary);
+    outline-offset: 2px;
+  }
+
+  .sh-panel {
+    @apply rounded-2xl border border-sh-line bg-sh-panel text-sh-text;
+  }
+
+  .sh-dropdown {
+    transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 160ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+  }
+
+  .sh-dropdown[aria-hidden="true"] {
+    @apply invisible pointer-events-none opacity-0;
+    transform: translateY(-0.375rem) scale(0.98);
+    transition-duration: 120ms, 120ms, 0s;
+    transition-delay: 0s, 0s, 120ms;
+  }
+
+  .sh-menu-row {
+    @apply flex h-10 w-full items-center gap-2 rounded-lg px-2 text-sm font-medium text-sh-secondary sm:h-9;
+  }
+
+  .sh-menu-row:hover {
+    @apply bg-sh-hover text-sh-text;
+  }
+
+  .sh-primary {
+    @apply rounded-lg bg-sh-text text-sm font-semibold text-sh-page;
+  }
+
+  .sh-primary:hover {
+    @apply bg-white;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sh-navbar .sh-dropdown,
+    .sh-navbar :where(a, button, .sh-field) {
+      transition: none;
+    }
+  }
 }

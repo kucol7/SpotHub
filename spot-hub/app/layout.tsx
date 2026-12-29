@@ -65,8 +65,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pl">
-      <body className="antialiased">
+    <html lang="pl" className="bg-sh-page">
+      <body className="bg-sh-page font-sans text-sh-text antialiased">
         <UserLibraryProvider>{children}</UserLibraryProvider>
       </body>
     </html>

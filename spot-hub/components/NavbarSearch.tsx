@@ -34,8 +34,8 @@ export default function NavbarSearch() {
     <div ref={root} className="flex sm:relative">
       <button ref={trigger} type="button" aria-label="Wyszukaj" aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="cursor-pointer text-neutral-400 transition hover:text-white aria-expanded:text-[#cb6ce6]">
-        <Search className="h-5 w-5" />
+        className="grid size-10 cursor-pointer place-items-center rounded-lg text-sh-secondary hover:bg-sh-hover hover:text-sh-text aria-expanded:bg-sh-hover aria-expanded:text-sh-text">
+        <Search size={18} strokeWidth={1.5} />
       </button>
       {open && <SearchPopup close={() => setOpen(false)} />}
     </div>

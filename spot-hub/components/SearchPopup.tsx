@@ -23,15 +23,15 @@ export default function SearchPopup({ close }: { close: () => void }) {
   }
 
   return (
-    <form role="search" className="absolute inset-x-3 top-full z-50 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border border-zinc-800 bg-neutral-900 p-3 text-white shadow-xl sm:inset-x-auto sm:-right-12 sm:mt-5 sm:w-96"
+    <form role="search" className="sh-panel absolute inset-x-3 top-full z-50 mt-2 max-h-[calc(100dvh-6rem)] overflow-y-auto p-3 sm:inset-x-auto sm:-right-9 sm:mt-6 sm:w-96"
       onSubmit={event => {
         event.preventDefault();
         if (query) navigate(`/search?q=${encodeURIComponent(query)}`);
       }}>
       <div className="flex gap-2">
-        <div className="flex min-w-0 flex-1 items-center rounded-lg border border-neutral-700 bg-neutral-950 pl-3 pr-1 focus-within:border-[#cb6ce6]">
+        <div className="sh-field flex h-11 min-w-0 flex-1 items-center rounded-lg border border-sh-line bg-sh-page pl-3 pr-1 focus-within:border-purple-500">
         <input ref={input} autoFocus type="text" enterKeyHint="search" aria-label="Szukaj filmów i seriali" placeholder="Szukaj filmów i seriali"
-          className="min-w-0 flex-1 bg-transparent py-2 outline-none"
+          className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none placeholder:text-sh-muted"
           value={text} onChange={event => { setText(event.target.value); setActive(-1); }}
           role="combobox" aria-expanded={items.length > 0} aria-controls="quick-results"
           aria-activedescendant={active >= 0 ? `quick-${active}` : undefined}
@@ -50,21 +50,21 @@ export default function SearchPopup({ close }: { close: () => void }) {
           }} />
         {text && (
           <button type="button" aria-label="Wyczyść wyszukiwanie"
-            className="shrink-0 rounded-md p-2 text-neutral-400 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-neutral-400"
+            className="grid size-8 shrink-0 place-items-center rounded-lg text-sh-secondary hover:bg-sh-hover hover:text-sh-text"
             onClick={() => {
               setText("");
               setActive(-1);
               input.current?.focus();
             }}>
-            <X className="size-4" aria-hidden="true" />
+            <X size={18} strokeWidth={1.5} aria-hidden="true" />
           </button>
         )}
         </div>
         {query && items.length > 0 && (
-          <button type="submit" className="rounded-lg bg-[#cb6ce6] px-3 text-sm font-bold text-neutral-950 hover:brightness-110">Szukaj</button>
+          <button type="submit" className="sh-primary px-3">Szukaj</button>
         )}
       </div>
-      <div className="mt-3 px-2 text-sm text-neutral-400 wrap-anywhere" role="status">
+      <div className="mt-3 px-2 text-xs text-sh-muted wrap-anywhere" role="status">
         {index === undefined ? "Ładowanie…" : index === null ? "Nie udało się pobrać filmów." :
           !query ? "Popularne filmy" : !items.length ? `Nie znaleziono wyników dla „${query}”` : null}
       </div>
@@ -73,11 +73,11 @@ export default function SearchPopup({ close }: { close: () => void }) {
           const label = resultLabel(item);
           return (
           <Link key={item.href} id={`quick-${i}`} href={item.href} role="option" aria-selected={active === i}
-            onClick={close} className="group flex items-center gap-3 rounded-lg p-2 hover:bg-neutral-800 aria-selected:bg-[#cb6ce6]/15 aria-selected:text-[#cb6ce6]">
-            <VideoThumbnail src={item.video.thumbnail_url} alt={item.title} size="sm" className="w-20 shrink-0 rounded" />
-            <span className="min-w-0 text-sm font-semibold">
+            onClick={close} className="flex items-center gap-3 rounded-lg p-2 hover:bg-sh-hover aria-selected:bg-sh-hover aria-selected:inset-ring aria-selected:inset-ring-sh-secondary">
+            <VideoThumbnail src={item.video.thumbnail_url} alt={item.title} size="sm" showPlayOnHover={false} className="w-20 shrink-0 rounded" />
+            <span className="min-w-0 text-sm font-medium">
               <span className="block truncate">{item.title}</span>
-              {label && <span className="block truncate text-xs font-normal text-neutral-400">{label}</span>}
+              {label && <span className="block truncate text-xs font-normal tabular-nums text-sh-muted">{label}</span>}
             </span>
           </Link>
           );

@@ -11,7 +11,7 @@ type WatchlistButtonProps = {
   userId?: string | null;
   initialInWatchlist?: boolean;
   initialWatched?: boolean;
-  variant?: "card" | "round";
+  variant?: "card" | "round" | "home";
   className?: string;
   onToggle?: (nextInWatchlist: boolean) => void;
 };
@@ -38,8 +38,6 @@ export default function WatchlistButton({
 
   const userId = userIdProp !== undefined ? userIdProp : contextUserId;
 
-  // Gdy film jest już w historii obejrzanych, przycisk „Do obejrzenia”
-  // nie renderuje się wcale.
   const watched =
     userId != null && (ready ? isWatched(videoId) : initialWatched);
 
@@ -149,6 +147,12 @@ export default function WatchlistButton({
     );
   }
 
+  const home = variant === "home";
+  const buttonStyle = home
+    ? `relative size-10 cursor-pointer rounded-lg transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-sh-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sh-secondary motion-reduce:transition-none ${inWatchlist ? "text-purple-500 hover:text-purple-400" : "text-sh-muted hover:text-sh-text"}`
+    : `transition-colors ${inWatchlist ? "text-purple-400 hover:text-purple-300" : "text-neutral-400 hover:text-purple-400"}`;
+  const Icon = busy ? Loader2 : inWatchlist ? BookmarkCheck : BookmarkPlus;
+
   return (
     <>
       <button
@@ -157,23 +161,16 @@ export default function WatchlistButton({
         disabled={busy || !ready}
         aria-label={ariaLabel}
         title={ariaLabel}
-        className={`flex items-center justify-center transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-          inWatchlist
-            ? "text-purple-400 hover:text-purple-300"
-            : "text-neutral-400 hover:text-purple-400"
-        } ${className}`}
+        className={`flex items-center justify-center disabled:cursor-not-allowed disabled:opacity-60 ${buttonStyle} ${className}`}
       >
-        {busy ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : inWatchlist ? (
-          <BookmarkCheck className="h-4 w-4" />
-        ) : (
-          <BookmarkPlus className="h-4 w-4" />
-        )}
+        <Icon size={home ? 18 : 16} strokeWidth={home ? 1.5 : 2} className={busy ? "animate-spin motion-reduce:animate-none" : undefined} />
       </button>
 
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-2 text-sm font-medium text-white shadow-lg">
+        <div
+          role="status"
+          className={`fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg border px-4 py-2 text-sm font-medium ${home ? "border-sh-line bg-sh-panel text-sh-text" : "border-neutral-700 bg-neutral-800 text-white shadow-lg"}`}
+        >
           {toast}
         </div>
       )}

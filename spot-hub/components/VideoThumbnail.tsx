@@ -23,13 +23,13 @@ function ThumbnailFrame({
   size = "md",
   showPlayOnHover = true,
   loading = "lazy",
-  className = "rounded-lg border border-neutral-800",
+  className = "rounded-lg border border-sh-line",
 }: VideoThumbnailProps) {
   const [failed, setFailed] = useState(false);
   const small = size === "sm";
 
   return (
-    <span className={`relative isolate block aspect-video overflow-hidden bg-neutral-900 ${className}`}>
+    <span className={`relative isolate block aspect-video overflow-hidden bg-sh-panel ${className}`}>
       {src && !failed ? (
         <img
           src={src}
@@ -40,8 +40,8 @@ function ThumbnailFrame({
           className={`absolute inset-0 h-full w-full object-cover ${showPlayOnHover ? "transition-transform duration-300 group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transform-none" : ""}`}
         />
       ) : (
-        <span role="img" aria-label={alt} className="absolute inset-0 grid place-items-center text-neutral-600">
-          <Film aria-hidden="true" className={small ? "size-5" : "size-10"} />
+        <span role="img" aria-label={alt} className="absolute inset-0 grid place-items-center text-sh-muted">
+          <Film aria-hidden="true" size={18} strokeWidth={1.5} />
         </span>
       )}
       {showPlayOnHover && (

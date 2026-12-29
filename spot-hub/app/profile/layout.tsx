@@ -6,7 +6,7 @@ export default function ProfileLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-neutral-950 font-sans text-white">
+    <div className="flex min-h-dvh flex-col bg-sh-page font-sans text-sh-text antialiased">
       <Navbar />
       {children}
     </div>

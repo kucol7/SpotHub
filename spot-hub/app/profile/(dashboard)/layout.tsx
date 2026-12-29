@@ -6,12 +6,12 @@ export default function ProfileDashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-[calc(100vh-73px)]">
-      <aside className="w-64 shrink-0 border-r border-white/5">
+    <div className="flex flex-1 flex-col lg:flex-row">
+      <aside className="shrink-0 border-b border-sh-line lg:w-64 lg:border-r lg:border-b-0">
         <ProfileSidebar />
       </aside>
 
-      <main className="flex-1 p-8">{children}</main>
+      <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
     </div>
   );
 }

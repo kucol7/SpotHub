@@ -37,6 +37,7 @@ type FavoriteVideoRow = {
   season: number | null;
   episode: number | null;
   title: string | null;
+  series_name: string | null;
   thumbnail_url: string | null;
   views_count: number | null;
 };
@@ -52,7 +53,7 @@ async function loadFavorites(
 ): Promise<FavoriteItem[]> {
   const { data } = await supabase
     .from("user_favorites")
-    .select("position, videos(id, season, episode, title, thumbnail_url, views_count)")
+    .select("position, videos(id, season, episode, title, series_name, thumbnail_url, views_count)")
     .eq("user_id", userId)
     .in("position", [1, 2, 3])
     .order("position", { ascending: true });
@@ -72,6 +73,7 @@ async function loadFavorites(
       season: video.season,
       episode: video.episode,
       title: video.title,
+      seriesName: video.series_name,
       thumbnailUrl: video.thumbnail_url,
       viewsCount: video.views_count,
       rating: ratings?.get(video.id)?.average_rating ?? 0,
@@ -132,7 +134,7 @@ export default async function ProfilePage() {
   ];
 
   return (
-    <div>
+    <div className="mx-auto max-w-[1536px] space-y-8">
       <ProfileHeader
         username={username}
         bio={bio}

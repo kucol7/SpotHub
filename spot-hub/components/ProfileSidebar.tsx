@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Clapperboard,
+  ChevronDown,
+  ChevronUp,
   Clock,
   LogOut,
   Pencil,
@@ -54,10 +57,12 @@ const sections: SidebarSection[] = [
 ];
 
 const itemBaseClasses =
-  "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors";
+  "sh-menu-row focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
 
 export default function ProfileSidebar() {
   const pathname = usePathname();
+  const [expanded, setExpanded] = useState(false);
+  const Chevron = expanded ? ChevronUp : ChevronDown;
   const router = useRouter();
 
   function isActive(href: string): boolean {
@@ -75,67 +80,75 @@ export default function ProfileSidebar() {
   }
 
   return (
-    <nav aria-label="Nawigacja profilu" className="p-6">
-      {sections.map((section) => (
-        <div key={section.title} className="mb-8 last:mb-0">
-          <h2 className="mb-3 px-3 text-sm font-semibold uppercase tracking-wider text-neutral-500">
-            {section.title}
-          </h2>
+    <nav aria-label="Nawigacja profilu" className="p-2 lg:p-4">
+      <button type="button" className={`${itemBaseClasses} justify-between lg:hidden`}
+        aria-expanded={expanded} aria-controls="profile-navigation" onClick={() => setExpanded(!expanded)}>
+        Nawigacja profilu
+        <Chevron size={18} strokeWidth={1.5} aria-hidden="true" />
+      </button>
+      <div id="profile-navigation" className={`${expanded ? "block" : "hidden"} space-y-6 py-4 lg:block lg:py-2`}>
+        {sections.map((section) => (
+          <div key={section.title}>
+            <h2 className="mb-2 px-2 text-xs font-normal text-sh-muted">
+              {section.title}
+            </h2>
 
-          <ul className="space-y-1">
-            {section.items.map((item) => {
-              const Icon = item.icon;
+            <ul className="space-y-1">
+              {section.items.map((item) => {
+                const Icon = item.icon;
 
-              if (item.logout) {
+                if (item.logout) {
+                  return (
+                    <li key={item.label}>
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className={`${itemBaseClasses} cursor-pointer text-red-400 hover:text-red-300`}
+                      >
+                        <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
+                        <span>{item.label}</span>
+                      </button>
+                    </li>
+                  );
+                }
+
+                if (item.href) {
+                  const active = isActive(item.href);
+                  return (
+                    <li key={item.label}>
+                      <Link
+                        href={item.href}
+                        onClick={() => setExpanded(false)}
+                        aria-current={active ? "page" : undefined}
+                        className={`${itemBaseClasses} ${
+                          active
+                            ? "bg-sh-hover text-purple-400 hover:text-purple-400"
+                            : ""
+                        }`}
+                      >
+                        <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
+                        <span>{item.label}</span>
+                      </Link>
+                    </li>
+                  );
+                }
+
                 return (
                   <li key={item.label}>
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className={`${itemBaseClasses} w-full text-red-400 hover:bg-red-400/10 hover:text-red-500`}
+                    <span
+                      title="Wkrótce"
+                      className={`${itemBaseClasses} cursor-not-allowed text-sh-muted`}
                     >
-                      <Icon className="h-4 w-4 shrink-0" />
+                      <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
                       <span>{item.label}</span>
-                    </button>
+                    </span>
                   </li>
                 );
-              }
-
-              if (item.href) {
-                const active = isActive(item.href);
-                return (
-                  <li key={item.label}>
-                    <Link
-                      href={item.href}
-                      aria-current={active ? "page" : undefined}
-                      className={`${itemBaseClasses} ${
-                        active
-                          ? "bg-neutral-800 text-white hover:bg-neutral-700"
-                          : "text-neutral-400 hover:bg-neutral-900/50 hover:text-white"
-                      }`}
-                    >
-                      <Icon className="h-4 w-4 shrink-0" />
-                      <span>{item.label}</span>
-                    </Link>
-                  </li>
-                );
-              }
-
-              return (
-                <li key={item.label}>
-                  <span
-                    title="Wkrótce"
-                    className={`${itemBaseClasses} cursor-not-allowed text-neutral-600`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span>{item.label}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
     </nav>
   );
 }

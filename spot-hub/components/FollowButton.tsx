@@ -74,13 +74,10 @@ export default function FollowButton({
       type="button"
       onClick={handleClick}
       disabled={loading}
-      className={
-        isFollowing
-          ? "inline-flex items-center justify-center gap-2 rounded-full border border-neutral-600 px-6 py-2 text-sm font-semibold text-neutral-200 transition-colors hover:border-neutral-400 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
-          : "inline-flex items-center justify-center gap-2 rounded-full bg-purple-600 px-6 py-2 text-sm font-semibold text-white transition-colors hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60"
-      }
+      aria-busy={loading}
+      className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-sh-line bg-sh-panel px-4 py-2 text-sm font-semibold hover:bg-sh-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 disabled:cursor-not-allowed disabled:opacity-60 transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${isFollowing ? "text-purple-400" : "text-sh-text"}`}
     >
-      {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+      {loading && <Loader2 size={18} strokeWidth={1.5} aria-hidden="true" className="motion-safe:animate-spin" />}
       {isFollowing ? "Obserwujesz" : "Obserwuj"}
     </button>
   );

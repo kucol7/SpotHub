@@ -7,6 +7,7 @@ import Navbar from "../../../components/Navbar";
 import StarRating from "../../../components/StarRating";
 import WatchlistButton from "../../../components/WatchlistButton";
 import { Suspense } from "react";
+import { CatalogSkeleton } from "@/components/LoadingSkeletons";
 import { getCategoryVideos, type PublicVideo } from "@/lib/public-data";
 import { getSeriesBySlug } from "../../../lib/series";
 
@@ -36,7 +37,7 @@ function formatEpisodeLabel(
 
 export default function CategoryPage({ params }: CategoryPageProps) {
   return (
-    <Suspense fallback={<p role="status">Ładowanie kategorii…</p>}>
+    <Suspense fallback={<CatalogSkeleton />}>
       <CategoryContent params={params} />
     </Suspense>
   );

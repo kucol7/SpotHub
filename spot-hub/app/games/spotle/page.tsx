@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { GameSkeleton } from "@/components/LoadingSkeletons";
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -28,7 +29,7 @@ export default function Page() {
   return <div className="min-h-dvh bg-zinc-950 text-white">
     <Navbar />
     <main className="flex min-h-[calc(100dvh-73px)] flex-col-reverse lg:flex-row">
-      <Suspense fallback={null}><Session /></Suspense>
+      <Suspense fallback={<GameSkeleton />}><Session /></Suspense>
     </main>
   </div>;
 }

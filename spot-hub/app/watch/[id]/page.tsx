@@ -21,8 +21,6 @@ import {
 } from "../../../lib/watch";
 import { ReviewsProvider } from "../../../components/reviews-context";
 
-export const instant = false;
-
 type WatchPageProps = {
   params: Promise<{ id: string }>;
 };

@@ -5,8 +5,6 @@ import CatalogContent, {
   type CatalogItem,
 } from "../../../../components/CatalogContent";
 
-export const instant = false;
-
 type CatalogVideoRow = {
   id: string;
   season: number | null;

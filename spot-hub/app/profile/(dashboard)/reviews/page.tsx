@@ -4,8 +4,6 @@ import MyReviewsSection, {
   type MyReviewItem,
 } from "../../../../components/MyReviewsSection";
 
-export const instant = false;
-
 type MyReviewVideoRow = {
   id: string;
   title: string | null;

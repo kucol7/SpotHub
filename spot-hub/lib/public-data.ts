@@ -48,6 +48,44 @@ export async function getVideoRatings(videoIds?: string[]): Promise<Map<string, 
   return ratings;
 }
 
+export type HomePageData = {
+  hero: PublicVideo | null;
+  popularVideos: Omit<PublicVideo, "description">[];
+};
+
+export async function getHomePageData(): Promise<HomePageData> {
+  "use cache";
+  cacheLife({ revalidate: 60 });
+  const supabase = createPublicClient();
+  const [latest, popular] = await Promise.all([
+    supabase.from("videos").select(videoColumns)
+      .eq("is_latest", true).limit(1).maybeSingle(),
+    supabase.from("videos")
+      .select("id, series_name, season, episode, title, thumbnail_url, views_count")
+      .order("views_count", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(4),
+  ]);
+  if (latest.error) throw latest.error;
+  if (popular.error) throw popular.error;
+
+  let hero = latest.data;
+  if (!hero) {
+    const recent = await supabase.from("videos").select(videoColumns)
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (recent.error) throw recent.error;
+    hero = recent.data;
+  }
+
+  const ids = new Set(popular.data.map(video => video.id));
+  if (hero) ids.add(hero.id);
+  const ratings = await getVideoRatings([...ids]);
+  return {
+    hero: hero ? { ...hero, ...(ratings.get(hero.id) ?? unrated) } : null,
+    popularVideos: popular.data.map(video => ({ ...video, ...(ratings.get(video.id) ?? unrated) })),
+  };
+}
+
 export async function getPopularWatchCards() {
   "use cache";
   cacheLife({ revalidate: 60 });

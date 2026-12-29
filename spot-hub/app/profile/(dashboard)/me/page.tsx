@@ -8,8 +8,6 @@ import FavoritesSection, {
   type FavoriteItem,
 } from "../../../../components/FavoritesSection";
 
-export const instant = false;
-
 function formatJoinDate(value: string | null | undefined): string {
   if (!value) {
     return "—";

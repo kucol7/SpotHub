@@ -5,8 +5,6 @@ import WatchlistContent, {
   type WatchlistItem,
 } from "../../../../components/WatchlistContent";
 
-export const instant = false;
-
 type WatchlistVideoRow = {
   id: string;
   season: number | null;

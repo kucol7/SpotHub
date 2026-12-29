@@ -5,6 +5,7 @@ import Navbar from "../../components/Navbar";
 import StarRating from "../../components/StarRating";
 import WatchlistButton from "../../components/WatchlistButton";
 import { Suspense } from "react";
+import { VideoListSkeleton } from "@/components/LoadingSkeletons";
 import { getCatalogPage, type PublicVideo } from "@/lib/public-data";
 
 export const metadata = { title: "Wszystkie Filmy" };
@@ -31,7 +32,7 @@ export default function AllFilmsPage({ searchParams }: AllProps) {
             Wszystkie filmy
           </h1>
         </header>
-        <Suspense fallback={<p role="status">Ładowanie filmów…</p>}>
+        <Suspense fallback={<VideoListSkeleton />}>
           <Catalog searchParams={searchParams} />
         </Suspense>
       </main>

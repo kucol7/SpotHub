@@ -5,18 +5,32 @@ import { BarChart2, Delete, HelpCircle } from "lucide-react";
 import { Modal, Sidebar, type Mark, type Panel, type State } from "./Panels";
 import styles from "./game.module.css";
 
+const feedback = "transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sh-secondary";
+
 const colors = {
-  correct: "bg-emerald-600 border-emerald-500 text-white",
-  present: "bg-amber-500 border-amber-400 text-white",
-  absent: "bg-zinc-800 border-zinc-700 text-zinc-300",
+  correct: "bg-emerald-500 border-emerald-400 text-sh-page",
+  present: "bg-amber-500 border-amber-400 text-sh-page",
+  absent: "bg-sh-panel border-sh-line text-sh-secondary",
 };
+const keyTones = {
+  ...colors,
+  absent: "border-sh-line bg-sh-card text-sh-muted",
+};
+
+function keyTone(key: string, mark?: Mark) {
+  if (mark) return keyTones[mark];
+  if (key === "Enter") return "border-purple-500 bg-purple-500 text-sh-page";
+  if (key === "Backspace") return "border-sh-line bg-sh-hover text-sh-text";
+  return "border-sh-line bg-sh-muted text-sh-page";
+}
+
 const priority = { absent: 1, present: 2, correct: 3 };
 
 function animateTiles(row: HTMLDivElement, bounce: boolean) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return [];
   const flat = "perspective(400px) rotateX(0deg)";
   const edge = "perspective(400px) rotateX(90deg)";
-  const neutral = { backgroundColor: "#18181b", borderColor: "#b152cc", color: "white" };
+  const neutral = { backgroundColor: "#141414", borderColor: "#db8bf2", color: "#ededed" };
   return Array.from(row.children, (tile, index) => {
     if (bounce) return tile.animate([
       { transform: "translateY(0)" },
@@ -165,47 +179,47 @@ export default function Game({ initial }: { initial: State }) {
 
   return <>
     <Sidebar game={game} open={setModal} busy={busy} />
-    <section className="flex min-w-0 flex-1 flex-col items-center justify-center gap-5 px-2 py-5">
-      <header className="flex w-full max-w-[410px] items-center justify-between">
-        <button aria-label="Zasady gry" className="rounded-full p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white" disabled={busy} onClick={() => setModal("help")}><HelpCircle /></button>
+    <section className="flex min-w-0 flex-1 flex-col items-center justify-center gap-2 px-2 py-4">
+      <header className="flex w-full max-w-[408px] items-center justify-between">
+        <button aria-label="Zasady gry" className={`${feedback} grid size-10 shrink-0 place-items-center rounded-lg text-sh-secondary enabled:hover:bg-sh-hover enabled:hover:text-sh-text disabled:opacity-40`} disabled={busy} onClick={() => setModal("help")}><HelpCircle size={18} strokeWidth={1.5} /></button>
         <div className="text-center">
-          <time dateTime={game.date} className="mb-1 block text-xs tracking-widest text-zinc-400">{game.date.split("-").reverse().join(".")}</time>
-          <h1 className="text-3xl font-black tracking-widest text-purple-400">SPOTLE</h1>
+          <time dateTime={game.date} className="mb-1 block text-xs tabular-nums text-sh-muted">{game.date.split("-").reverse().join(".")}</time>
+          <h1 className="text-4xl font-black text-purple-400 md:text-5xl">SPOTLE</h1>
         </div>
-        <button aria-label="Statystyki" className="rounded-full p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white" disabled={busy} onClick={() => setModal("stats")}><BarChart2 /></button>
+        <button aria-label="Statystyki" className={`${feedback} grid size-10 shrink-0 place-items-center rounded-lg text-sh-secondary enabled:hover:bg-sh-hover enabled:hover:text-sh-text disabled:opacity-40`} disabled={busy} onClick={() => setModal("stats")}><BarChart2 size={18} strokeWidth={1.5} /></button>
       </header>
-      <div role="alert" aria-atomic="true" className="-my-3 flex min-h-9 w-full max-w-[410px] items-center justify-center text-center">
-        {toast && <span className="rounded-lg border border-amber-400/50 bg-amber-950 px-3 py-1.5 text-sm font-semibold text-amber-100">{toast.message}</span>}
+      <div role="alert" aria-atomic="true" className="flex min-h-10 w-full max-w-[408px] items-center justify-center text-center">
+        {toast && <span className="rounded-lg border border-amber-400/50 bg-amber-950 px-3 py-1 text-sm font-medium text-amber-100">{toast.message}</span>}
       </div>
-      <div className="grid w-full max-w-[clamp(240px,83dvh_-_332px,334px)] shrink-0 grid-cols-1 gap-1.5" aria-label="Plansza">
+      <div className="grid w-full max-w-[clamp(240px,83dvh_-_352px,336px)] shrink-0 grid-cols-1 gap-2" aria-label="Plansza">
         {Array.from({ length: 6 }, (_,i) => {
           const current = i === row && !finished;
           const flipping = current && !!reveal;
           const jumping = bounce && i === row - 1;
           const word = game.guesses[i] ?? (current ? draft : "");
-          return <div key={i} ref={flipping || jumping ? animatedRow : current ? draftRow : null} className="grid w-full grid-cols-5 gap-1.5">
+          return <div key={i} ref={flipping || jumping ? animatedRow : current ? draftRow : null} className="grid w-full grid-cols-5 gap-2">
             {Array.from({ length: 5 }, (_,j) => {
               const mark = (reveal ?? game).evaluations[i]?.[j];
               const letter = word[j];
               const active = current && (letter || j === draft.length);
-              const tone = mark ? colors[mark] : active ? "border-purple-400 bg-purple-600/10" : "border-zinc-700 bg-zinc-900/70";
+              const tone = mark ? colors[mark] : active ? "border-purple-400 bg-sh-card" : "border-sh-line bg-sh-card";
               const animation = !mark && letter ? styles.pop : "";
               return <div key={j} role="img"
                 aria-label={`${letter || "Puste"} ${mark && !flipping ? { correct: "trafienie", present: "inne miejsce", absent: "brak" }[mark] : ""}`}
-                className={`grid aspect-square w-full min-w-0 place-items-center rounded-lg border-2 text-2xl font-extrabold sm:text-3xl ${tone} ${animation}`}>{letter}</div>;
+                className={`grid aspect-square w-full min-w-0 place-items-center rounded-lg border text-2xl font-extrabold sm:text-3xl ${tone} ${animation}`}>{letter}</div>;
             })}
           </div>;
         })}
       </div>
-      <div className="w-full max-w-[508px] space-y-1.5">
-        {keys.map((line,i) => <div key={i} className={`flex gap-1 sm:gap-1.5 ${i === 0 || i === 2 ? "px-[5%]" : ""}`}>
+      <div className="mt-3 w-full max-w-[508px] space-y-2">
+        {keys.map((line,i) => <div key={i} className={`flex gap-1 sm:gap-2 ${i === 0 || i === 2 ? "px-[5%]" : ""}`}>
           {line.map(key => <button key={key} data-key={key} disabled={disabled} aria-label={key === "Backspace" ? "Usuń" : key}
-            onClick={() => press(key)} className={`grid min-w-0 touch-manipulation place-items-center rounded-md border font-bold enabled:hover:brightness-125 enabled:active:scale-95 ${i ? "h-[clamp(39px,6dvh,54px)]" : "h-8 text-sm"} ${key.length > 1 ? "flex-[1.55] text-[10px] sm:text-xs" : "flex-1"} ${colors[keyColors[key]] ?? (key === "Enter" ? "border-purple-500 bg-purple-700" : "border-zinc-600 bg-zinc-700")}`}>
-            {key === "Backspace" ? <Delete size={19} /> : key.toUpperCase()}
+            onClick={() => press(key)} className={`${feedback} grid min-w-0 touch-manipulation place-items-center rounded-lg border font-semibold enabled:hover:border-sh-text enabled:active:border-purple-400 ${i ? "h-[clamp(40px,6dvh,52px)]" : "h-8 text-sm"} ${key.length > 1 ? "flex-[1.8] text-[11px] sm:text-xs" : "flex-1"} ${keyTone(key, keyColors[key])}`}>
+            {key === "Backspace" ? <Delete size={18} strokeWidth={1.5} /> : key.toUpperCase()}
           </button>)}
         </div>)}
       </div>
-      {seconds === 0 ? <a href="/games/spotle" className="rounded-xl bg-purple-600 px-6 py-2 font-semibold">Odśwież grę</a> : finished && <button disabled={busy} className="font-bold text-purple-400" onClick={() => setModal("stats")}>Pokaż podsumowanie</button>}
+      {seconds === 0 ? <a href="/games/spotle" className={`${feedback} sh-primary px-4 py-2`}>Odśwież grę</a> : finished && <button disabled={busy} className={`${feedback} rounded-lg border border-sh-line bg-sh-panel px-4 py-2 text-sm font-medium text-sh-text hover:bg-sh-hover`} onClick={() => setModal("stats")}>Pokaż podsumowanie</button>}
     </section>
     {modal && <Modal panel={modal} close={() => setModal(null)} game={game} seconds={seconds ?? 0} />}
   </>;

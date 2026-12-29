@@ -1,1 +1,1 @@
-export { CatalogSkeleton as default } from "@/components/LoadingSkeletons";
+export { AllSkeleton as default } from "@/components/LoadingSkeletons";

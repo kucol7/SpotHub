@@ -8,6 +8,8 @@ import { skins, type Skin } from "@/lib/pytong/skins";
 import { Modal, Sidebar, type Panel, type Stats } from "./Panels";
 import { draw, preload } from "./render";
 
+const feedback = "transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sh-secondary";
+
 const storageKey = "spothub_pytong_skin";
 function subscribeSkin(update: () => void) {
   window.addEventListener("storage", update);
@@ -197,15 +199,15 @@ export default function Game({ initial }: { initial: Stats }) {
   return <>
     <Sidebar game={stats} open={open} busy={busy} />
     <section className="flex min-w-0 flex-1 flex-col items-center justify-center gap-5 px-2 py-5">
-      <header className="flex w-full max-w-[410px] items-center justify-between">
-        <button aria-label="Zasady gry" className="rounded-full p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white" disabled={busy} onClick={() => open("help")}><HelpCircle /></button>
+      <header className="flex w-full max-w-[408px] items-center justify-between">
+        <button aria-label="Zasady gry" className={`${feedback} grid size-10 shrink-0 place-items-center rounded-lg text-sh-secondary enabled:hover:bg-sh-hover enabled:hover:text-sh-text disabled:opacity-40`} disabled={busy} onClick={() => open("help")}><HelpCircle size={18} strokeWidth={1.5} /></button>
         <div className="text-center">
-          <span className="mb-1 block text-xs tracking-widest text-zinc-400">{score} pkt</span>
-          <h1 className="text-3xl font-black tracking-widest text-purple-400 uppercase">Pytong</h1>
+          <span className="mb-1 block text-xs tabular-nums text-sh-muted">{score} pkt</span>
+          <h1 className="text-4xl font-black text-purple-400 md:text-5xl">Pytong</h1>
         </div>
-        <button aria-label={paused ? "Wznów" : "Pauza"} disabled={!paused && !playing} onClick={() => setPhase(paused ? "playing" : "paused")} className="rounded-full p-2 text-zinc-400 enabled:hover:bg-zinc-800 enabled:hover:text-white disabled:opacity-40">{paused ? <Play /> : <Pause />}</button>
+        <button aria-label={paused ? "Wznów" : "Pauza"} disabled={!paused && !playing} onClick={() => setPhase(paused ? "playing" : "paused")} className={`${feedback} grid size-10 shrink-0 place-items-center rounded-lg text-sh-secondary enabled:hover:bg-sh-hover enabled:hover:text-sh-text disabled:opacity-40`}>{paused ? <Play size={18} strokeWidth={1.5} /> : <Pause size={18} strokeWidth={1.5} />}</button>
       </header>
-      <div className={`relative aspect-square w-full max-w-[clamp(240px,calc(100dvh-390px),560px)] rounded-2xl border-2 border-zinc-700 bg-zinc-900 md:max-w-[clamp(240px,calc(100dvh-290px),560px)] ${playing ? "" : "overflow-hidden"}`}>
+      <div className={`relative aspect-square w-full max-w-[clamp(240px,calc(100dvh-390px),560px)] rounded-2xl border border-sh-line bg-sh-card md:max-w-[clamp(240px,calc(100dvh-290px),560px)] ${playing ? "" : "overflow-hidden"}`}>
         <canvas ref={canvas} aria-label="Plansza Pytonga" className={`block aspect-square size-full ${playing ? "touch-none" : "blur-[3px]"}`}
           onTouchStart={e => { swipe.current = [e.touches[0].clientX, e.touches[0].clientY]; }}
           onTouchMove={e => {
@@ -216,24 +218,24 @@ export default function Game({ initial }: { initial: Stats }) {
             steer(Math.abs(dx) > Math.abs(dy) ? dx > 0 ? "R" : "L" : dy > 0 ? "D" : "U");
             swipe.current = [clientX, clientY];
           }} />
-        {!playing && <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/40 px-3 text-center">
+        {!playing && <div className="absolute inset-0 flex flex-col items-center justify-center-safe gap-2 overflow-y-auto bg-sh-page/70 p-3 text-center [&>*]:shrink-0">
           {phase === "over" && <div className="space-y-1">
-            <h2 className="text-xl font-bold">{won ? "Cała plansza Twoja!" : "Koniec gry"}</h2>
-            <strong className="text-3xl text-purple-400">{score} pkt</strong>
-            {record && <p className="font-bold text-amber-400">Nowy rekord!</p>}
+            <h2 className="text-xl font-medium">{won ? "Cała plansza Twoja!" : "Koniec gry"}</h2>
+            <strong className="text-3xl font-medium tabular-nums">{score} pkt</strong>
+            {record && <p className="font-medium text-yellow-500">Nowy rekord!</p>}
           </div>}
-          {message && <p role="status" className="text-sm text-zinc-200">{message}</p>}
-          {retry && <button className="font-semibold text-purple-400 hover:underline" onClick={() => run.current && void save(run.current)}>Ponów zapis</button>}
-          <button disabled={busy} onClick={() => paused ? setPhase("playing") : void start()} className="flex items-center justify-center gap-2 rounded-xl bg-purple-600 px-7 py-3 font-semibold hover:bg-purple-700 disabled:opacity-60">
-            <Play size={18} fill="currentColor" />{paused ? "Wznów" : phase === "over" ? "Zagraj ponownie" : busy ? "Uruchamianie…" : "Graj"}
+          {message && <p role="status" className="text-sm text-sh-secondary">{message}</p>}
+          {retry && <button className={`${feedback} rounded-lg px-2 py-2 text-sm text-sh-secondary hover:bg-sh-hover`} onClick={() => run.current && void save(run.current)}>Ponów zapis</button>}
+          <button disabled={busy} onClick={() => paused ? setPhase("playing") : void start()} className={`${feedback} flex items-center justify-center gap-2 rounded-lg bg-purple-500 px-4 py-2 text-sm font-semibold text-white enabled:hover:bg-purple-400 disabled:opacity-60`}>
+            <Play size={18} strokeWidth={1.5} fill="currentColor" />{paused ? "Wznów" : phase === "over" ? "Zagraj ponownie" : busy ? "Uruchamianie…" : "Graj"}
           </button>
         </div>}
       </div>
-      <div className="grid w-full max-w-[410px] grid-cols-4 gap-1.5">
+      <div className="grid w-full max-w-[408px] grid-cols-4 gap-2">
         {skins.map(item => <button key={item.id} disabled={skinsLocked} aria-pressed={item === skin} onClick={() => {
           setSkin(item);
           try { localStorage.setItem(storageKey, item.id); } catch {}
-        }} className={`flex flex-col items-center gap-1.5 rounded-xl border py-2 text-xs font-semibold ${item === skin ? "border-purple-500 bg-purple-500/15 text-purple-300" : "border-zinc-700 bg-zinc-900 text-zinc-300 enabled:hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50 disabled:grayscale"}`}>
+        }} className={`${feedback} flex flex-col items-center gap-2 rounded-lg border py-2 text-xs font-semibold ${item === skin ? "border-purple-500 bg-sh-hover text-sh-text" : "border-sh-line bg-sh-card text-sh-secondary enabled:hover:bg-sh-hover disabled:cursor-not-allowed disabled:opacity-50 disabled:grayscale"}`}>
           <span className="grid w-full grid-cols-2 px-1" aria-hidden>
             <picture><img alt="" src={item.headSrc} className="aspect-square w-full -scale-x-100 [image-rendering:pixelated]" /></picture>
             <picture><img alt="" src={item.foodSrc} className="aspect-square w-full [image-rendering:pixelated]" /></picture>
@@ -245,7 +247,7 @@ export default function Game({ initial }: { initial: Stats }) {
         </button>)}
       </div>
       <div className="grid grid-cols-3 gap-1 md:hidden">
-        {pad.map(([dir, Icon, label, position]) => <button key={dir} aria-label={label} disabled={!playing} onPointerDown={() => steer(dir)} onClick={e => { if (!e.detail) steer(dir); }} className={`${position} grid h-10 w-14 touch-none place-items-center rounded-lg border border-zinc-600 bg-zinc-700 active:bg-purple-600 disabled:opacity-40`}><Icon size={20} /></button>)}
+        {pad.map(([dir, Icon, label, position]) => <button key={dir} aria-label={label} disabled={!playing} onPointerDown={() => steer(dir)} onClick={e => { if (!e.detail) steer(dir); }} className={`${feedback} ${position} grid h-10 w-14 touch-none place-items-center rounded-lg border border-sh-line bg-sh-panel enabled:active:bg-sh-hover disabled:opacity-40`}><Icon size={18} strokeWidth={1.5} /></button>)}
       </div>
     </section>
     {panel && <Modal panel={panel} close={() => setPanel(null)} />}

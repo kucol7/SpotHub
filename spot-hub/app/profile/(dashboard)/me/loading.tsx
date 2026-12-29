@@ -1,1 +1,1 @@
-export { ProfileSkeleton as default } from "@/components/LoadingSkeletons";
+export { MyProfileSkeleton as default } from "@/components/LoadingSkeletons";

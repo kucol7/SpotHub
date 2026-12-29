@@ -1,1 +1,1 @@
-export { VideoListSkeleton as default } from "@/components/LoadingSkeletons";
+export { ProfileCatalogSkeleton as default } from "@/components/LoadingSkeletons";

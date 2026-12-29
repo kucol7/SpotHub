@@ -14,6 +14,10 @@
   --color-purple-700: #943db0;
 }
 
+@keyframes sh-action-pop {
+  45% { transform: scale(1.16); }
+}
+
 @layer components {
   .sh-navbar :where(a, button, .sh-field) {
     transition-property: color, background-color, border-color;

@@ -109,23 +109,21 @@ function renderCard(video: CardVideo, includeSeries: boolean) {
 
   return (
     <>
-      <Link href={`/watch/${video.id}`} className="group block">
-        <VideoThumbnail src={video.thumbnailUrl} alt={title} className="mt-3 rounded-lg" />
+      <Link href={`/watch/${video.id}`} aria-label={title} className="group mt-3 block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sh-secondary">
+        <VideoThumbnail src={video.thumbnailUrl} alt={title} showPlayOnHover={false} className="rounded-lg" />
+        <h3 className="mt-3 wrap-anywhere text-base font-medium tabular-nums transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-purple-400 group-focus-visible:text-purple-400 motion-reduce:transition-none">
+          {title}
+        </h3>
       </Link>
-
-      <Link
-        href={`/watch/${video.id}`}
-        className="mt-3 block font-bold text-white transition-colors hover:text-purple-400"
-      >
-        {title}
-      </Link>
-
-      <div className="mt-2 flex items-center gap-4 text-xs text-neutral-400">
-        <StarRating value={video.rating} size="sm" />
-        <span className="flex items-center gap-1">
-          <Eye className="h-3 w-3" /> {video.viewsCount}
+      <div className="mt-1 flex min-h-10 flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-sh-muted">
+        <span className="flex items-center gap-2">
+          <StarRating value={video.rating} className="[&_svg]:size-[18px] [&_svg]:stroke-[1.5]" />
+          <span aria-hidden="true">{video.rating.toFixed(1)}</span>
         </span>
-        <WatchlistButton videoId={video.id} variant="card" />
+        <div className="ml-auto flex items-center gap-2">
+          <span className="flex items-center gap-2"><Eye size={18} strokeWidth={1.5} /> {video.viewsCount}</span>
+          <WatchlistButton videoId={video.id} variant="home" />
+        </div>
       </div>
     </>
   );
@@ -310,7 +308,7 @@ export default async function WatchPage({ params }: WatchPageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-950 font-sans text-white">
+    <div className="min-h-screen bg-sh-page font-sans text-sh-text antialiased">
       <Navbar />
 
       <ReviewsProvider
@@ -318,10 +316,10 @@ export default async function WatchPage({ params }: WatchPageProps) {
         userId={userId}
         userReview={userReview}
       >
-        <main className="mx-auto max-w-7xl px-6 py-8 md:px-12">
+        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:px-12">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           <div className="min-w-0 lg:col-span-2">
-            <h1 className="text-xl text-neutral-300">{video.seriesTitle}</h1>
+            <p className="wrap-anywhere text-xl tabular-nums text-sh-secondary">{video.seriesTitle}</p>
 
             <VideoPlayer
               key={video.id}
@@ -333,24 +331,24 @@ export default async function WatchPage({ params }: WatchPageProps) {
               autoplay={autoplay}
             />
 
-            <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-              <h2 className="text-2xl font-bold">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+              <h1 className="min-w-0 max-w-full wrap-anywhere text-2xl font-medium tabular-nums sm:text-3xl">
                 {video.episodeLabel && `${video.episodeLabel} - `}{video.episodeTitle}
-              </h2>
+              </h1>
 
-              <div className="flex items-center gap-5 text-sm text-neutral-300">
+              <div className="flex flex-wrap items-center gap-4 text-sm tabular-nums text-sh-muted">
                 <div className="flex items-center gap-2">
-                  <StarRating value={averageRating} />
+                  <StarRating value={averageRating} className="[&_svg]:size-[18px] [&_svg]:stroke-[1.5]" />
                   <span className="font-medium">{averageRating.toFixed(1)}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Eye className="h-4 w-4 text-neutral-400" />
+                  <Eye size={18} strokeWidth={1.5} />
                   <VideoViews key={video.id} videoId={video.id} initial={video.views} />
                 </div>
               </div>
             </div>
 
-            <div className="mt-5">
+            <div className="mt-4">
               <WatchActions
                 videoId={video.id}
                 userId={userId}
@@ -359,51 +357,51 @@ export default async function WatchPage({ params }: WatchPageProps) {
               />
             </div>
 
-            <p className="mt-6 whitespace-pre-line leading-relaxed text-neutral-400">
+            <p className="mt-6 wrap-anywhere whitespace-pre-line text-base leading-relaxed text-sh-secondary">
               {video.description}
             </p>
           </div>
 
-          <aside className="lg:sticky lg:top-20 lg:self-start">
+          <aside className="min-w-0 lg:sticky lg:top-20 lg:self-start">
             <section>
               {sectionKind === "next-same" && nextVideo ? (
                 <>
-                  <h3 className="text-lg font-bold text-white">
+                  <h2 className="text-xl font-medium">
                     Następny odcinek
-                  </h3>
+                  </h2>
                   {renderCard(nextVideo, false)}
                 </>
               ) : sectionKind === "next-season" && nextVideo ? (
                 <>
-                  <h3 className="text-lg font-bold text-white">Koniec Sezonu</h3>
-                  <p className="mt-1 text-sm text-purple-400">
+                  <h2 className="text-xl font-medium">Koniec Sezonu</h2>
+                  <p className="mt-1 text-sm text-sh-secondary">
                     Rozpocznij oglądanie następnego sezonu
                   </p>
                   {renderCard(nextVideo, false)}
                 </>
               ) : sectionKind === "coming-soon" ? (
                 <>
-                  <div className="rounded-lg border border-neutral-800 bg-neutral-900/60 px-4 py-3 text-sm font-medium text-neutral-300">
+                  <div className="text-sm text-sh-secondary">
                     Kolejny odcinek już wkrótce
                   </div>
-                  <h3 className="mt-4 text-lg font-bold text-white">
+                  <h2 className="mt-4 text-xl font-medium">
                     Polecany film
-                  </h3>
+                  </h2>
                   {recommendedVideo ? (
                     renderCard(recommendedVideo, true)
                   ) : (
-                    <p className="mt-3 text-sm text-neutral-500">
+                    <p className="mt-3 text-sm text-sh-muted">
                       Brak polecanego filmu.
                     </p>
                   )}
                 </>
               ) : (
                 <>
-                  <h3 className="text-lg font-bold text-white">Polecany film</h3>
+                  <h2 className="text-xl font-medium">Polecany film</h2>
                   {recommendedVideo ? (
                     renderCard(recommendedVideo, true)
                   ) : (
-                    <p className="mt-3 text-sm text-neutral-500">
+                    <p className="mt-3 text-sm text-sh-muted">
                       Brak polecanego filmu.
                     </p>
                   )}
@@ -411,7 +409,7 @@ export default async function WatchPage({ params }: WatchPageProps) {
               )}
             </section>
 
-            <hr className="my-6 border-neutral-800" />
+            <hr className="my-8 border-sh-line" />
 
             <ReviewsSection reviews={reviews} currentUserId={userId} />
           </aside>

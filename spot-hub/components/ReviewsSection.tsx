@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownUp, Check, CircleUserRound, MessageSquare, Pencil, Star } from "lucide-react";
+import { ArrowDownUp, Check, CircleUserRound, MessageSquare, Pencil } from "lucide-react";
+import StarRating from "./StarRating";
 import type { WatchReview } from "../lib/watch";
 import { useReviews } from "./reviews-context";
 import ReviewLikeButton from "./ReviewLikeButton";
@@ -78,7 +79,8 @@ export default function ReviewsSection({
       return;
     }
 
-    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "center" });
 
     const clearTimer = window.setTimeout(() => {
       setHighlightedReviewId(null);
@@ -98,15 +100,15 @@ export default function ReviewsSection({
 
   if (reviews.length === 0) {
     return (
-      <section className="flex flex-col items-center justify-center rounded-xl border border-neutral-800 bg-neutral-900/50 px-6 py-10 text-center">
-        <MessageSquare className="h-10 w-10 text-neutral-600" />
-        <p className="mt-4 max-w-xs text-sm leading-relaxed text-neutral-400">
+      <section className="flex flex-col items-start gap-3">
+        <MessageSquare className="size-[18px] stroke-[1.5] text-sh-muted" />
+        <p className="text-base leading-relaxed text-sh-secondary">
           Ten film nie ma jeszcze recenzji, bądź pierwszą osobą która go oceni!
         </p>
         <button
           type="button"
           onClick={() => openReview()}
-          className="mt-5 rounded-full bg-purple-600 px-6 py-2 text-sm font-semibold text-white transition-colors hover:bg-purple-700"
+          className="sh-primary px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sh-secondary transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
         >
           Napisz recenzję
         </button>
@@ -117,25 +119,25 @@ export default function ReviewsSection({
   return (
     <section>
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-bold text-white">
+        <h2 className="text-xl font-medium tabular-nums">
           {reviews.length}{" "}
           {reviews.length === 1 ? "Recenzja" : "Recenzje"}
-        </h3>
+        </h2>
 
         <div className="relative" ref={menuRef}>
           <button
             type="button"
             onClick={() => setOpen((prev) => !prev)}
-            className="flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-neutral-400 transition-colors hover:text-white"
+            className="flex h-10 items-center gap-2 rounded-lg px-2 text-sm text-sh-secondary hover:bg-sh-hover hover:text-sh-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sh-secondary transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
             aria-haspopup="menu"
             aria-expanded={open}
           >
-            <ArrowDownUp className="h-4 w-4" />
+            <ArrowDownUp className="size-[18px] stroke-[1.5]" />
             Sortuj
           </button>
 
           {open && (
-            <div className="absolute right-0 z-10 mt-1 w-48 rounded-md border border-neutral-800 bg-neutral-900 py-1 shadow-lg">
+            <div className="sh-panel absolute right-0 z-10 mt-2 w-52 p-2">
               {SORT_OPTIONS.map((option) => {
                 const active = option.value === sort;
                 return (
@@ -147,14 +149,14 @@ export default function ReviewsSection({
                       setSort(option.value);
                       setOpen(false);
                     }}
-                    className={`flex w-full items-center justify-between px-4 py-2 text-left text-sm transition-colors ${
+                    className={`sh-menu-row justify-between text-left focus-visible:inset-ring focus-visible:inset-ring-sh-secondary focus-visible:outline-none transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                       active
-                        ? "text-white"
-                        : "text-neutral-400 hover:bg-neutral-800 hover:text-white"
+                        ? "bg-sh-hover text-sh-text"
+                        : ""
                     }`}
                   >
                     <span>{option.label}</span>
-                    {active && <Check className="h-4 w-4 text-purple-500" />}
+                    {active && <Check className="size-[18px] stroke-[1.5] text-purple-500" />}
                   </button>
                 );
               })}
@@ -165,7 +167,7 @@ export default function ReviewsSection({
 
       <div className="mt-4 space-y-6">
         {sorted.length === 0 ? (
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-sh-muted">
             Brak recenzji. Bądź pierwszy!
           </p>
         ) : (
@@ -187,14 +189,14 @@ export default function ReviewsSection({
                   <img
                     src={review.avatarUrl}
                     alt={`Awatar użytkownika ${review.nickname}`}
-                    className="h-8 w-8 shrink-0 rounded-full border border-neutral-800 object-cover transition-opacity group-hover:opacity-80"
+                    className="size-6 shrink-0 rounded-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-neutral-800 bg-neutral-800">
-                    <CircleUserRound className="h-4 w-4 text-neutral-500" />
+                  <div className="grid size-6 shrink-0 place-items-center rounded-full bg-sh-panel">
+                    <CircleUserRound className="size-[18px] stroke-[1.5] text-sh-muted" />
                   </div>
                 )}
-                <span className="truncate text-sm font-medium text-white transition-colors group-hover:text-purple-400">
+                <span className="truncate text-sm font-medium text-sh-text transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-purple-400 motion-reduce:transition-none">
                   {review.nickname}
                 </span>
               </>
@@ -204,59 +206,59 @@ export default function ReviewsSection({
               <article
                 key={review.id}
                 id={`review-${review.id}`}
-                className={`w-full min-w-0 rounded-xl transition-all duration-700 ${
+                className={`w-full min-w-0 rounded-lg transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                   highlightedReviewId === review.id
-                    ? "ring-2 ring-purple-500 bg-purple-950/25"
+                    ? "outline-2 outline-offset-2 outline-purple-400 bg-sh-panel"
                     : ""
                 }`}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
                     {authorHref ? (
                       <Link
                         href={authorHref}
                         title={`Zobacz profil: ${review.nickname}`}
-                        className="group flex min-w-0 items-center gap-2.5"
+                        className="group flex min-w-0 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sh-secondary transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
                       >
                         {authorContent}
                       </Link>
                     ) : (
-                      <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="flex min-w-0 items-center gap-2">
                         {authorContent}
                       </div>
                     )}
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 items-center">
                     {isOwn && (
                       <button
                         type="button"
                         onClick={() => editReview(review)}
                         aria-label="Edytuj recenzję"
                         title="Edytuj recenzję"
-                        className="text-neutral-400 transition-colors hover:text-purple-400"
+                        className="grid size-10 place-items-center rounded-lg text-sh-muted hover:bg-sh-hover hover:text-purple-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sh-secondary transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
                       >
-                        <Pencil className="h-4 w-4" />
+                        <Pencil className="size-[18px] stroke-[1.5]" />
                       </button>
                     )}
                     {isOwn && <DeleteReviewButton reviewId={review.id} userId={currentUserId} />}
-                    <div className="flex items-center gap-1">
-                      <span className="text-sm font-semibold text-white">
-                        {review.rating.toFixed(1)}
-                      </span>
-                      <Star className="h-4 w-4 fill-yellow-500 text-yellow-500" />
-                    </div>
+                  </div>
+                  <div className="flex basis-full items-center gap-2 text-sm tabular-nums text-sh-muted sm:max-lg:basis-auto">
+                    <StarRating value={review.rating} className="[&_svg]:size-[18px] [&_svg]:stroke-[1.5]" />
+                    <span aria-hidden="true">
+                      {review.rating.toFixed(1)}
+                    </span>
                   </div>
                 </div>
 
                 {review.content.trim().length > 0 && (
-                  <p className="mt-2 w-full min-w-0 break-words whitespace-pre-line text-sm text-neutral-300 [overflow-wrap:anywhere]">
+                  <p className="mt-2 min-w-0 wrap-anywhere whitespace-pre-line text-base leading-relaxed text-sh-secondary">
                     {review.content}
                   </p>
                 )}
 
-                <div className="mt-3 flex items-center justify-between">
-                  <span className="text-xs text-neutral-500">
+                <div className="mt-2 flex items-center justify-between">
+                  <span className="text-xs tabular-nums text-sh-muted">
                     {formatReviewDate(review.createdAt)}
                   </span>
 

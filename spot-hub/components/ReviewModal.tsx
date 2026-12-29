@@ -3,7 +3,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Loader2, MessageSquare, Star, X } from "lucide-react";
+import { CheckCircle2, Loader2, MessageSquare, X } from "lucide-react";
+import StarRating from "./StarRating";
 import { createClient } from "../lib/supabase/client";
 import type { WatchReview } from "../lib/watch";
 import { MAX_REVIEW_LENGTH } from "../lib/reviews";
@@ -18,28 +19,6 @@ type ReviewModalProps = {
   videoId: string;
   userId: string | null;
 };
-
-function clampFill(rating: number, index: number): number {
-  return Math.max(0, Math.min(1, rating - index));
-}
-
-function ReviewStar({ fill, active }: { fill: number; active: boolean }) {
-  return (
-    <span
-      className={`relative inline-block shrink-0 ${
-        active ? "scale-110" : "scale-100"
-      } transition-transform duration-150`}
-    >
-      <Star className="h-10 w-10 fill-current text-neutral-700" />
-      <span
-        className="absolute inset-y-0 left-0 overflow-hidden transition-all duration-150"
-        style={{ width: `${fill * 100}%` }}
-      >
-        <Star className="h-10 w-10 fill-current text-yellow-500" />
-      </span>
-    </span>
-  );
-}
 
 export default function ReviewModal({
   editingReview,
@@ -128,7 +107,6 @@ export default function ReviewModal({
     }
   }
 
-  const activeIndex = rating > 0 ? Math.ceil(rating) - 1 : -1;
   const sliderProgress = ((rating - 0.5) / 4.5) * 100;
   const submitLabel = editingReview ? "Zapisz" : "Prześlij";
   const submittingLabel = editingReview ? "Zapisywanie..." : "Wysyłanie...";
@@ -136,7 +114,7 @@ export default function ReviewModal({
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/70"
         onClick={resetAndClose}
         aria-hidden="true"
       />
@@ -145,33 +123,33 @@ export default function ReviewModal({
         role="dialog"
         aria-modal="true"
         aria-label={editingReview ? "Twoja recenzja" : "Dodaj recenzję"}
-        className="relative z-10 w-full max-w-md rounded-2xl border border-neutral-800 bg-neutral-900 p-6 shadow-2xl"
+        className="sh-panel relative z-10 max-h-full w-full max-w-md overflow-y-auto p-6"
       >
         <button
           type="button"
           onClick={resetAndClose}
           aria-label="Zamknij okno"
-          className="absolute right-4 top-4 text-neutral-400 transition-colors hover:text-white"
+          className="absolute right-2 top-2 grid size-10 place-items-center rounded-lg text-sh-secondary hover:bg-sh-hover hover:text-sh-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
         >
-          <X className="h-5 w-5" />
+          <X className="size-[18px] stroke-[1.5]" />
         </button>
 
         {!userId ? (
           <div className="flex flex-col items-center gap-5 px-2 py-10 text-center">
-            <MessageSquare className="h-10 w-10 text-neutral-600" />
-            <p className="text-neutral-200">
+            <MessageSquare className="size-[18px] stroke-[1.5] text-sh-muted" />
+            <p className="text-sh-secondary">
               Ta funkcja jest dostępna tylko dla zalogowanych użytkowników
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/login"
-                className="rounded-full bg-purple-600 px-6 py-2 text-sm font-semibold text-white transition-colors hover:bg-purple-700"
+                className="sh-primary px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
               >
                 Zaloguj
               </Link>
               <Link
                 href="/register"
-                className="rounded-full border border-neutral-700 bg-neutral-800 px-6 py-2 text-sm font-semibold text-white transition-colors hover:bg-neutral-700"
+                className="rounded-lg border border-sh-line bg-sh-panel px-4 py-2 text-sm font-medium text-sh-text hover:bg-sh-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
               >
                 Zarejestruj
               </Link>
@@ -179,44 +157,37 @@ export default function ReviewModal({
           </div>
         ) : view === "info" && editingReview ? (
           <div className="flex flex-col items-center gap-5 px-2 py-10 text-center">
-            <CheckCircle2 className="h-12 w-12 text-purple-500" />
+            <CheckCircle2 className="size-[18px] stroke-[1.5] text-purple-500" />
             <div>
-              <p className="text-lg font-semibold text-white">
+              <p className="text-xl font-medium">
                 Już oceniłeś ten film
               </p>
-              <p className="mt-2 text-sm text-neutral-400">
+              <StarRating value={editingReview.rating} className="mt-3 [&_svg]:size-[18px] [&_svg]:stroke-[1.5]" />
+              <p className="mt-2 text-sm tabular-nums text-sh-secondary">
                 Twoja ocena: {editingReview.rating.toFixed(1)}
               </p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 onClick={resetAndClose}
-                className="rounded-full bg-neutral-800 px-6 py-2 text-sm font-semibold text-neutral-300 transition-colors hover:bg-neutral-700 hover:text-white"
+                className="rounded-lg border border-sh-line bg-sh-panel px-4 py-2 text-sm font-medium text-sh-text hover:bg-sh-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
               >
                 Zamknij
               </button>
               <button
                 type="button"
                 onClick={() => setView("form")}
-                className="rounded-full bg-purple-600 px-6 py-2 text-sm font-semibold text-white transition-colors hover:bg-purple-700"
+                className="sh-primary px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
               >
                 Edytuj recenzję
               </button>
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="pt-2">
+          <form onSubmit={handleSubmit} className="pt-6">
             <div className="flex flex-col items-center">
-              <div className="flex items-center gap-1.5">
-                {Array.from({ length: 5 }).map((_, index) => (
-                  <ReviewStar
-                    key={index}
-                    fill={clampFill(rating, index)}
-                    active={index === activeIndex}
-                  />
-                ))}
-              </div>
+              <StarRating value={rating} className="[&_svg]:size-[18px] [&_svg]:stroke-[1.5]" />
 
               <input
                 type="range"
@@ -226,15 +197,15 @@ export default function ReviewModal({
                 value={rating}
                 onChange={(event) => setRating(Number(event.target.value))}
                 aria-label="Ocena od 0.5 do 5"
-                className="mt-5 h-2 w-full cursor-pointer appearance-none rounded-full bg-neutral-800 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-purple-500 [&::-webkit-slider-thumb]:-mt-1.5 [&::-webkit-slider-thumb]:ring-4 [&::-webkit-slider-thumb]:ring-purple-500/25 [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110 [&::-webkit-slider-thumb]:hover:bg-purple-400 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-purple-500 [&::-moz-range-thumb]:ring-4 [&::-moz-range-thumb]:ring-purple-500/25 [&::-moz-range-thumb]:transition-transform [&::-moz-range-thumb]:hover:scale-110 [&::-moz-range-thumb]:hover:bg-purple-400"
+                className="mt-4 h-10 w-full cursor-pointer appearance-none rounded-lg bg-transparent accent-purple-500 [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-purple-500 [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-purple-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
                 style={{
-                  background: `linear-gradient(to right, #9333ea 0%, #9333ea ${sliderProgress}%, #262626 ${sliderProgress}%, #262626 100%)`,
+                  background: `linear-gradient(to right, #cb6ce6 ${sliderProgress}%, #98989f 0) center / 100% 4px no-repeat`,
                 }}
               />
 
-              <p className="mt-2 text-sm text-neutral-300">
+              <p className="mt-2 text-sm tabular-nums text-sh-secondary">
                 Twoja ocena:{" "}
-                <span className="font-semibold text-white">
+                <span className="font-medium text-sh-text">
                   {rating.toFixed(1)}
                 </span>
               </p>
@@ -247,9 +218,9 @@ export default function ReviewModal({
                 maxLength={MAX_REVIEW_LENGTH}
                 rows={5}
                 placeholder="Napisz swoją recenzję (opcjonalnie)"
-                className="w-full resize-none rounded-xl border border-neutral-800 bg-neutral-900 p-4 pb-8 pr-16 text-sm leading-relaxed text-white placeholder:text-neutral-500 transition-colors focus:border-purple-600 focus:outline-none"
+                className="w-full resize-none rounded-lg border border-sh-line bg-sh-page p-4 pb-8 text-base leading-relaxed text-sh-text placeholder:text-sh-muted focus:border-purple-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
               />
-              <span className="pointer-events-none absolute bottom-3 right-3 text-xs text-neutral-500">
+              <span className="pointer-events-none absolute bottom-3 right-3 text-xs tabular-nums text-sh-muted">
                 {text.length} / {MAX_REVIEW_LENGTH}
               </span>
             </div>
@@ -265,16 +236,16 @@ export default function ReviewModal({
               <button
                 type="button"
                 onClick={resetAndClose}
-                className="text-sm text-neutral-400 underline underline-offset-2 transition-colors hover:text-white"
+                className="rounded-lg px-2 py-2 text-sm text-sh-secondary hover:bg-sh-hover hover:text-sh-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
               >
                 Anuluj
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-2 rounded-full bg-purple-600 px-6 py-2 text-sm font-semibold text-white transition-colors hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 sh-primary px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
               >
-                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                {submitting && <Loader2 className="size-[18px] stroke-[1.5] animate-spin motion-reduce:animate-none" />}
                 {submitting ? submittingLabel : submitLabel}
               </button>
             </div>

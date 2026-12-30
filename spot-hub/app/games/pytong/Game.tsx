@@ -159,6 +159,29 @@ export default function Game({ initial }: { initial: Stats }) {
     return () => cancelAnimationFrame(frame);
   }, [playing, save]);
 
+  useEffect(() => {
+    if (!playing) return;
+
+    const previous = [document.documentElement, document.body].map(({ style }) => ({
+      style, overflow: style.overflow, overscrollBehavior: style.overscrollBehavior,
+    }));
+    for (const { style } of previous) {
+      style.overflow = "hidden";
+      style.overscrollBehavior = "none";
+    }
+    function preventScroll(event: TouchEvent) {
+      if (event.cancelable) event.preventDefault();
+    }
+    document.addEventListener("touchmove", preventScroll, { passive: false });
+    return () => {
+      document.removeEventListener("touchmove", preventScroll);
+      for (const { style, overflow, overscrollBehavior } of previous) {
+        style.overflow = overflow;
+        style.overscrollBehavior = overscrollBehavior;
+      }
+    };
+  }, [playing]);
+
   const steer = useCallback((dir: Dir) => {
     const game = run.current;
     if (playing && game) enqueue(game.queue, game.state.dir, dir);
@@ -205,10 +228,15 @@ export default function Game({ initial }: { initial: Stats }) {
           <span className="mb-1 block text-xs tabular-nums text-sh-muted">{score} pkt</span>
           <h1 className="text-4xl font-black text-purple-400 md:text-5xl">Pytong</h1>
         </div>
-        <button aria-label={paused ? "Wznów" : "Pauza"} disabled={!paused && !playing} onClick={() => setPhase(paused ? "playing" : "paused")} className={`${feedback} grid size-10 shrink-0 place-items-center rounded-lg text-sh-secondary enabled:hover:bg-sh-hover enabled:hover:text-sh-text disabled:opacity-40`}>{paused ? <Play size={18} strokeWidth={1.5} /> : <Pause size={18} strokeWidth={1.5} />}</button>
+        <div className="size-10 shrink-0">
+          <button aria-label={paused ? "Wznów" : "Pauza"} disabled={!paused && !playing} onClick={() => setPhase(paused ? "playing" : "paused")}
+            className={`${feedback} grid size-10 place-items-center rounded-lg text-sh-secondary enabled:hover:bg-sh-hover enabled:hover:text-sh-text disabled:opacity-40 ${playing ? "max-lg:fixed max-lg:top-20 max-lg:right-2 max-lg:z-40 max-lg:border max-lg:border-sh-line max-lg:bg-sh-panel" : ""}`}>
+            {paused ? <Play size={18} strokeWidth={1.5} /> : <Pause size={18} strokeWidth={1.5} />}
+          </button>
+        </div>
       </header>
       <div className={`relative aspect-square w-full max-w-[clamp(240px,calc(100dvh-390px),560px)] rounded-2xl border border-sh-line bg-sh-card md:max-w-[clamp(240px,calc(100dvh-290px),560px)] ${playing ? "" : "overflow-hidden"}`}>
-        <canvas ref={canvas} aria-label="Plansza Pytonga" className={`block aspect-square size-full ${playing ? "touch-none" : "blur-[3px]"}`}
+        <canvas ref={canvas} aria-label="Plansza Pytonga" className={`block aspect-square size-full ${playing ? "touch-none overscroll-none" : "blur-[3px]"}`}
           onTouchStart={e => { swipe.current = [e.touches[0].clientX, e.touches[0].clientY]; }}
           onTouchMove={e => {
             if (!swipe.current) return;
@@ -247,7 +275,7 @@ export default function Game({ initial }: { initial: Stats }) {
         </button>)}
       </div>
       <div className="grid grid-cols-3 gap-1 md:hidden">
-        {pad.map(([dir, Icon, label, position]) => <button key={dir} aria-label={label} disabled={!playing} onPointerDown={() => steer(dir)} onClick={e => { if (!e.detail) steer(dir); }} className={`${feedback} ${position} grid h-10 w-14 touch-none place-items-center rounded-lg border border-sh-line bg-sh-panel enabled:active:bg-sh-hover disabled:opacity-40`}><Icon size={18} strokeWidth={1.5} /></button>)}
+        {pad.map(([dir, Icon, label, position]) => <button key={dir} aria-label={label} disabled={!playing} onPointerDown={() => steer(dir)} onClick={e => { if (!e.detail) steer(dir); }} className={`${feedback} ${position} grid h-10 w-14 enabled:touch-none place-items-center rounded-lg border border-sh-line bg-sh-panel enabled:active:bg-sh-hover disabled:opacity-40`}><Icon size={18} strokeWidth={1.5} /></button>)}
       </div>
     </section>
     {panel && <Modal panel={panel} close={() => setPanel(null)} />}

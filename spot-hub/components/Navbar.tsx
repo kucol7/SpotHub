@@ -174,9 +174,12 @@ export default function Navbar() {
             >
               Zaloguj się
             </Link>
+            <Link href="/login" className="sh-primary whitespace-nowrap px-2 py-2 md:hidden">
+              Zaloguj
+            </Link>
             <Link
               href="/register"
-              className="sh-primary whitespace-nowrap px-4 py-2"
+              className="sh-primary hidden whitespace-nowrap px-4 py-2 md:block"
             >
               Zarejestruj
             </Link>
@@ -190,54 +193,82 @@ export default function Navbar() {
         inert={!navOpen}
         className="sh-panel sh-dropdown absolute left-0 top-full z-50 mt-2 w-72 origin-top-left p-2"
       >
-        <Link
-          href="/all"
-          onClick={() => setNavOpen(false)}
-          className="sh-menu-row"
-        >
-          <Film size={18} strokeWidth={1.5} />
-          Wszystkie filmy
-        </Link>
+        <div className="-m-2 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain p-2">
+          {authReady && !user && (
+            <div className="mb-2 grid gap-2 border-b border-sh-line pb-2 md:hidden">
+              <Link href="/login" onClick={() => setNavOpen(false)} className="sh-menu-row justify-center bg-purple-500 font-semibold text-sh-page hover:bg-purple-400">
+                Zaloguj się
+              </Link>
+              <Link href="/register" onClick={() => setNavOpen(false)} className="sh-menu-row justify-center border border-sh-line bg-sh-card text-sh-text hover:bg-sh-hover">
+                Zarejestruj się
+              </Link>
+            </div>
+          )}
 
-        <div className="my-2 border-t border-sh-line" />
+          <div className="mb-2 border-b border-sh-line pb-2 xl:hidden">
+            <h2 className="px-2 py-1 text-xs text-sh-muted">Kategorie</h2>
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={pathname === link.href ? "page" : undefined}
+                onClick={() => setNavOpen(false)}
+                className="sh-menu-row aria-[current=page]:bg-sh-hover aria-[current=page]:text-sh-text"
+              >
+                {link.name}
+              </Link>
+            ))}
+          </div>
 
-        <h2 className="px-2 py-1 text-xs text-sh-muted">Gry</h2>
-        <Link href="/games/spotle" onClick={() => setNavOpen(false)} className="sh-menu-row">
-          <Grid3X3 size={18} strokeWidth={1.5} />
-          Spotle
-        </Link>
-        <Link href="/games/pytong" onClick={() => setNavOpen(false)} className="sh-menu-row">
-          <Gamepad2 size={18} strokeWidth={1.5} />
-          Pytong
-        </Link>
-        <div className="my-2 border-t border-sh-line" />
+          <Link
+            href="/all"
+            onClick={() => setNavOpen(false)}
+            className="sh-menu-row"
+          >
+            <Film size={18} strokeWidth={1.5} />
+            Wszystkie filmy
+          </Link>
 
-        <Link
-          href="/about-us"
-          onClick={() => setNavOpen(false)}
-          className="sh-menu-row"
-        >
-          <Info size={18} strokeWidth={1.5} />
-          O nas
-        </Link>
+          <div className="my-2 border-t border-sh-line" />
 
-        <Link
-          href="/terms-of-service"
-          onClick={() => setNavOpen(false)}
-          className="sh-menu-row"
-        >
-          <FileText size={18} strokeWidth={1.5} />
-          Regulamin serwisu
-        </Link>
+          <h2 className="px-2 py-1 text-xs text-sh-muted">Gry</h2>
+          <Link href="/games/spotle" onClick={() => setNavOpen(false)} className="sh-menu-row">
+            <Grid3X3 size={18} strokeWidth={1.5} />
+            Spotle
+          </Link>
+          <Link href="/games/pytong" onClick={() => setNavOpen(false)} className="sh-menu-row">
+            <Gamepad2 size={18} strokeWidth={1.5} />
+            Pytong
+          </Link>
+          <div className="my-2 border-t border-sh-line" />
 
-        <Link
-          href="/privacy-policy"
-          onClick={() => setNavOpen(false)}
-          className="sh-menu-row"
-        >
-          <ShieldCheck size={18} strokeWidth={1.5} />
-          Polityka prywatności
-        </Link>
+          <Link
+            href="/about-us"
+            onClick={() => setNavOpen(false)}
+            className="sh-menu-row"
+          >
+            <Info size={18} strokeWidth={1.5} />
+            O nas
+          </Link>
+
+          <Link
+            href="/terms-of-service"
+            onClick={() => setNavOpen(false)}
+            className="sh-menu-row"
+          >
+            <FileText size={18} strokeWidth={1.5} />
+            Regulamin serwisu
+          </Link>
+
+          <Link
+            href="/privacy-policy"
+            onClick={() => setNavOpen(false)}
+            className="sh-menu-row"
+          >
+            <ShieldCheck size={18} strokeWidth={1.5} />
+            Polityka prywatności
+          </Link>
+        </div>
       </div>
     </nav>
   );

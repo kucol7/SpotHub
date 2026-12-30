@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { feedback, field, focus, icon, iconButton, Notice, panel, primary } from "@/components/ProfilePageUI";
 import { createClient } from "../../lib/supabase/client";
+import { getProfileSaveError, getUsernameAvailabilityError } from "@/lib/supabase/username";
+import { USERNAME_MAX_LENGTH, validateUsername } from "@/lib/username";
 
 function getRegisterErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : "";
@@ -45,10 +47,12 @@ async function saveProfile(
   email: string,
 ) {
   try {
-    await supabase
+    const { error } = await supabase
       .from("profiles")
       .upsert({ id: userId, username, email }, { onConflict: "id" });
+    return error ? getProfileSaveError(error) : null;
   } catch {
+    return "Nie udało się zapisać danych profilu.";
   }
 }
 
@@ -68,16 +72,12 @@ export function RegisterForm() {
     setError(null);
     setSuccess(null);
 
-    const trimmedUsername = username.trim();
-
-    if (!trimmedUsername) {
-      setError("Podaj nazwę użytkownika.");
+    const validation = validateUsername(username);
+    if (!validation.valid) {
+      setError(validation.error);
       return;
     }
-    if (!/^[a-zA-Z0-9]+$/.test(trimmedUsername)) {
-      setError("Nazwa użytkownika może zawierać tylko litery i cyfry");
-      return;
-    }
+    const trimmedUsername = validation.username;
     if (password !== confirmPassword) {
       setError("Hasła muszą być identyczne");
       return;
@@ -91,6 +91,11 @@ export function RegisterForm() {
 
     try {
       const supabase = createClient();
+      const availabilityError = await getUsernameAvailabilityError(supabase, trimmedUsername);
+      if (availabilityError) {
+        setError(availabilityError);
+        return;
+      }
 
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
@@ -115,18 +120,19 @@ export function RegisterForm() {
         return;
       }
 
-      if (data.user) {
-        await saveProfile(supabase, data.user.id, trimmedUsername, email.trim());
-      }
-
       if (data.session) {
+        const profileError = await saveProfile(supabase, data.session.user.id, trimmedUsername, email.trim());
+        if (profileError) {
+          setError(`Konto zostało utworzone. ${profileError} Przejdź do edycji profilu, aby uzupełnić dane.`);
+          return;
+        }
         router.replace("/");
         router.refresh();
         return;
       }
 
       setSuccess(
-        "Rejestracja przebiegła pomyślnie. Sprawdź skrzynkę e-mail, aby potwierdzić konto.",
+        "Sprawdź skrzynkę e-mail, aby potwierdzić konto. Po zalogowaniu sprawdź nazwę użytkownika w edycji profilu.",
       );
       setPassword("");
       setConfirmPassword("");
@@ -162,7 +168,7 @@ export function RegisterForm() {
                 htmlFor="username"
                 className="block text-xs font-normal text-sh-secondary"
               >
-                Nazwa użytkownika
+                Nazwa użytkownika (maks. {USERNAME_MAX_LENGTH} znaki)
               </label>
               <div className="relative">
                 <User {...icon} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sh-muted" />

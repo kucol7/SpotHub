@@ -22,8 +22,9 @@ export function attachSource(video: HTMLVideoElement, url: string, ready: (kind:
 
   function onError() {
     if (closed) return;
+    const code = video.error?.code ?? "?";
     dispose();
-    fail(`${kind} · MEDIA_ERR_${video.error?.code ?? "?"}`);
+    fail(`${kind} · MEDIA_ERR_${code}`);
   }
 
   function onLoadedMetadata() {

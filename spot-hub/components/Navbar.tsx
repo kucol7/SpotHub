@@ -24,8 +24,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, profile, authReady } = useUserLibrary();
-  const meta = user?.user_metadata?.username;
-  const username = profile?.username || (typeof meta === "string" && meta) || user?.email;
+  const username = profile?.username || "Użytkownik";
   const avatarUrl = profile?.avatar_url;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);

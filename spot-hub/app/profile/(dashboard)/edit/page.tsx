@@ -10,6 +10,9 @@ import NextImage from "next/image";
 import ProfileDialog from "@/components/ProfileDialog";
 import { field, heading, icon, Notice, panel, primary, secondary } from "@/components/ProfilePageUI";
 import { createClient } from "../../../../lib/supabase/client";
+import { useUserLibrary } from "@/components/user-library-context";
+import { getProfileSaveError, getUsernameAvailabilityError } from "@/lib/supabase/username";
+import { USERNAME_MAX_LENGTH, validateUsername } from "@/lib/username";
 
 const BIO_MAX_LENGTH = 500;
 
@@ -67,6 +70,7 @@ async function getCroppedImg(imageSrc: string, pixelCrop: Area): Promise<Blob> {
 
 export default function EditProfilePage() {
   const router = useRouter();
+  const { refreshProfile } = useUserLibrary();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewUrlRef = useRef<string | null>(null);
 
@@ -99,45 +103,31 @@ export default function EditProfilePage() {
 
     supabase.auth
       .getUser()
-      .then(async ({ data: { user } }) => {
+      .then(async ({ data: { user }, error: authError }) => {
         if (!mounted) return;
+        if (authError) throw authError;
 
         if (!user) {
           router.push("/login");
           return;
         }
 
+        const { data: profile, error: profileError } = await supabase
+          .from("profiles")
+          .select("username, avatar_url, bio")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (!mounted) return;
+        if (profileError) throw profileError;
         setUserId(user.id);
 
         const initialEmailValue = user.email ?? "";
         setEmail(initialEmailValue);
         setInitialEmail(initialEmailValue);
 
-        let initialUsernameValue =
-          typeof user.user_metadata?.username === "string" &&
-          user.user_metadata.username
-            ? user.user_metadata.username
-            : "";
-        let initialBioValue = "";
-
-        try {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("username, avatar_url, bio")
-            .eq("id", user.id)
-            .maybeSingle();
-
-          if (profile?.username) {
-            initialUsernameValue = profile.username;
-          }
-          if (profile?.avatar_url) {
-            setCurrentAvatarUrl(profile.avatar_url);
-          }
-          if (typeof profile?.bio === "string") {
-            initialBioValue = profile.bio;
-          }
-        } catch {
-        }
+        const initialUsernameValue = profile?.username ?? "";
+        const initialBioValue = profile?.bio ?? "";
+        setCurrentAvatarUrl(profile?.avatar_url ?? null);
 
         setUsername(initialUsernameValue);
         setInitialUsername(initialUsernameValue);
@@ -246,23 +236,30 @@ export default function EditProfilePage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!userId) return;
-
-    const trimmedUsername = username.trim();
-    const trimmedEmail = email.trim();
-    const trimmedBio = bio.trim();
-
-    if (!trimmedUsername) {
-      setError("Nazwa użytkownika nie może być pusta.");
-      return;
-    }
+    if (!userId || saving) return;
 
     setError(null);
     setSuccess(null);
+    const validation = validateUsername(username);
+    if (!validation.valid) {
+      setError(validation.error);
+      return;
+    }
+    const trimmedUsername = validation.username;
+    const trimmedEmail = email.trim();
+    const trimmedBio = bio.trim();
+
     setSaving(true);
 
     try {
       const supabase = createClient();
+      if (trimmedUsername !== initialUsername) {
+        const availabilityError = await getUsernameAvailabilityError(supabase, trimmedUsername, userId);
+        if (availabilityError) {
+          setError(availabilityError);
+          return;
+        }
+      }
 
       let newAvatarUrl: string | null = null;
 
@@ -277,7 +274,8 @@ export default function EditProfilePage() {
           });
 
         if (uploadError) {
-          throw new Error(uploadError.message);
+          setError("Nie udało się przesłać zdjęcia profilowego. Spróbuj ponownie.");
+          return;
         }
 
         const { data: urlData } = supabase.storage
@@ -293,7 +291,8 @@ export default function EditProfilePage() {
         });
 
         if (emailError) {
-          throw new Error(emailError.message);
+          setError("Nie udało się zmienić adresu e-mail. Spróbuj ponownie.");
+          return;
         }
       }
 
@@ -317,11 +316,12 @@ export default function EditProfilePage() {
         .upsert(profilePayload, { onConflict: "id" });
 
       if (profileError) {
-        throw new Error(profileError.message);
+        setError(getProfileSaveError(profileError));
+        return;
       }
 
+      await refreshProfile();
       setSuccess("Zmiany zostały zapisane.");
-      setSaving(false);
 
       setUsername(trimmedUsername);
       setEmail(trimmedEmail);
@@ -339,19 +339,16 @@ export default function EditProfilePage() {
       }
       setNewAvatarPreview(null);
       setNewAvatarBlob(null);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Nie udało się zapisać zmian. Spróbuj ponownie.",
-      );
+    } catch {
+      setError("Nie udało się zapisać zmian. Spróbuj ponownie.");
+    } finally {
       setSaving(false);
     }
   }
 
   const displayedAvatar = newAvatarPreview ?? currentAvatarUrl;
   const hasNewImage = newAvatarBlob !== null;
-  const usernameChanged = username.trim() !== initialUsername.trim();
+  const usernameChanged = username.trim() !== initialUsername;
   const emailChanged = email.trim() !== initialEmail.trim();
   const bioChanged = bio.trim() !== initialBio.trim();
   const isDirty = hasNewImage || usernameChanged || emailChanged || bioChanged;
@@ -362,6 +359,10 @@ export default function EditProfilePage() {
         <Loader2 {...icon} className="animate-spin motion-reduce:animate-none text-purple-500" />
       </div>
     );
+  }
+
+  if (!userId) {
+    return <Notice error>Nie udało się wczytać profilu. Odśwież stronę i spróbuj ponownie.</Notice>;
   }
 
   return (
@@ -430,7 +431,7 @@ export default function EditProfilePage() {
 
           <div className="space-y-2">
             <label htmlFor="username" className="block text-xs font-normal text-sh-secondary">
-              Nazwa użytkownika
+              Nazwa użytkownika (maks. {USERNAME_MAX_LENGTH} znaki)
             </label>
             <div className="relative">
               <Pen {...icon} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sh-muted" />

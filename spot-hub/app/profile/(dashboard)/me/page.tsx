@@ -112,11 +112,7 @@ export default async function ProfilePage() {
     loadFavorites(supabase, user.id),
   ]);
   const profile: Profile | null = profileResult.status === "fulfilled" ? profileResult.value.data : null;
-  const username = profile?.username || (
-    typeof user.user_metadata?.username === "string" && user.user_metadata.username
-      ? user.user_metadata.username
-      : (user.email ?? "Użytkownik")
-  );
+  const username = profile?.username || "Użytkownik";
   const avatarUrl = profile?.avatar_url ?? null;
   const bio = profile?.bio ?? null;
   const createdAt = profile?.created_at || user.created_at;

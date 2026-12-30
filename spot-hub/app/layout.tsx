@@ -14,7 +14,7 @@ function getMetadataBase(): URL {
   }
 }
 
-const description = "Prywatna platforma VOD MiMiMi Studio.";
+const description = "Oglądaj filmy MiMiMi Studio";
 
 export const viewport: Viewport = {
   themeColor: "#0a0a0a",

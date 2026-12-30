@@ -3,9 +3,11 @@
 Spothub to strona tworzona do oglądania, oceniania i komentowania filmów wyprodukowanych przez MiMiMi Studio.
 
 
-- Tymczasowy adres strony: *https://spothub-three.vercel.app*
+- Adres strony: *https://spothub.pl*
 
-- Hasło dostępu do strony: *spot*
+- E-mail do kontaktu: *kontakt@spothub.pl*
+
+
 
 ## Donejty:
 

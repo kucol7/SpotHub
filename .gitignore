@@ -12,6 +12,9 @@
 .vscode/
 .idea/
 .cursor/
+.clinerules
+.clineignore
+.unslop/
 *.code-workspace
 *.swp
 *.swo
@@ -43,10 +46,16 @@ node_modules/
 *.tmp
 *.bak
 *.local.sql
+*.local.json
+*.local.zip
+*.local.7z
 *.dump
 *.sqlite*
 coverage/
 playwright-report/
+**/playwright/.auth/
+**/playwright/.cache/
+blob-report/
 test-results/
 
 /spot-hub/supabase/.temp/

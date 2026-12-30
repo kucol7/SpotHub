@@ -110,7 +110,7 @@ function renderCard(video: CardVideo, includeSeries: boolean) {
   return (
     <>
       <Link href={`/watch/${video.id}`} aria-label={title} className="group mt-3 block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sh-secondary">
-        <VideoThumbnail src={video.thumbnailUrl} alt={title} showPlayOnHover={false} className="rounded-lg" />
+        <VideoThumbnail src={video.thumbnailUrl} alt={title} className="rounded-lg" />
         <h3 className="mt-3 wrap-anywhere text-base font-medium tabular-nums transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-purple-400 group-focus-visible:text-purple-400 motion-reduce:transition-none">
           {title}
         </h3>
@@ -122,7 +122,7 @@ function renderCard(video: CardVideo, includeSeries: boolean) {
         </span>
         <div className="ml-auto flex items-center gap-2">
           <span className="flex items-center gap-2"><Eye size={18} strokeWidth={1.5} /> {video.viewsCount}</span>
-          <WatchlistButton videoId={video.id} variant="home" />
+          <WatchlistButton videoId={video.id} variant="home" className="z-10" />
         </div>
       </div>
     </>

@@ -347,7 +347,7 @@ export default function VideoPlayer({ videoUrl, thumbnail, title, nextEpisodeId,
       {!error && !ended && paused && !loading && (
         <button type="button" aria-label="Odtwórz" onClick={e => { stop(e); toggle(); }}
           className={`group absolute grid cursor-pointer focus-visible:outline-none place-items-center ${active ? "pointer-events-none top-1/2 left-1/2 -translate-1/2" : "inset-0 size-full"}`}>
-          <span className="grid size-14 place-items-center rounded-full bg-purple-500 text-sh-page transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:bg-purple-400 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-purple-400 motion-reduce:transition-none sm:size-20">
+          <span className="grid size-14 place-items-center rounded-full bg-purple-500 text-white transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:bg-purple-400 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-purple-400 motion-reduce:transition-none sm:size-20">
             <Play className="size-7 stroke-[1.5] fill-current sm:size-10" />
           </span>
         </button>

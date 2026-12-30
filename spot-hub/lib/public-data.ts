@@ -62,6 +62,7 @@ export async function getHomePageData(): Promise<HomePageData> {
       .eq("is_latest", true).limit(1).maybeSingle(),
     supabase.from("videos")
       .select("id, series_name, season, episode, title, thumbnail_url, views_count")
+      .not("is_latest", "is", true)
       .order("views_count", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(4),

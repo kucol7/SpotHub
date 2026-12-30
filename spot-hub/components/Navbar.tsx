@@ -195,7 +195,7 @@ export default function Navbar() {
         <div className="-m-2 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain p-2">
           {authReady && !user && (
             <div className="mb-2 grid gap-2 border-b border-sh-line pb-2 md:hidden">
-              <Link href="/login" onClick={() => setNavOpen(false)} className="sh-menu-row justify-center bg-purple-500 font-semibold text-sh-page hover:bg-purple-400">
+              <Link href="/login" onClick={() => setNavOpen(false)} className="sh-menu-row justify-center bg-purple-500 font-semibold text-white hover:bg-purple-400 hover:text-white">
                 Zaloguj się
               </Link>
               <Link href="/register" onClick={() => setNavOpen(false)} className="sh-menu-row justify-center border border-sh-line bg-sh-card text-sh-text hover:bg-sh-hover">

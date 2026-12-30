@@ -19,7 +19,7 @@ const keyTones = {
 
 function keyTone(key: string, mark?: Mark) {
   if (mark) return keyTones[mark];
-  if (key === "Enter") return "border-purple-500 bg-purple-500 text-sh-page";
+  if (key === "Enter") return "border-purple-500 bg-purple-500 text-white";
   if (key === "Backspace") return "border-sh-line bg-sh-hover text-sh-text";
   return "border-sh-line bg-sh-muted text-sh-page";
 }

@@ -32,8 +32,8 @@ export default function FavoriteCard({ video, action }: { video: FavoriteVideo; 
         aria-label={label}
         className="group block grow wrap-anywhere after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-sh-secondary"
       >
-        <VideoThumbnail src={video.thumbnailUrl} alt={label} showPlayOnHover={false} className="rounded-lg" />
-        <h3 className={`mt-3 text-base font-medium tabular-nums group-hover:text-purple-400 ${feedback}`}>{cardTitle}</h3>
+        <VideoThumbnail src={video.thumbnailUrl} alt={label} className="rounded-lg" />
+        <h3 className={`mt-3 text-base font-medium tabular-nums group-hover:text-purple-400 group-focus-visible:text-purple-400 ${feedback}`}>{cardTitle}</h3>
         {series && <p className="mt-1 text-xs tabular-nums text-sh-muted">{series}</p>}
       </Link>
       {action}

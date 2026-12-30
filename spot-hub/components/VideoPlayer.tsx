@@ -44,10 +44,13 @@ export default function VideoPlayer({ videoUrl, thumbnail, title, nextEpisodeId,
   const toastTimer = useRef<number | undefined>(undefined);
   const countdown = useRef<number | undefined>(undefined);
   const lastVolume = useRef(0.5);
+  const autoPlay = useRef(false);
+  const sourceKind = useRef("mp4");
   const [active, setActive] = useState(false);
   const [paused, setPaused] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [errorDetail, setErrorDetail] = useState("");
   const [full, setFull] = useState(false);
   const [idle, setIdle] = useState(false);
   const [toast, setToast] = useState("");
@@ -152,20 +155,24 @@ export default function VideoPlayer({ videoUrl, thumbnail, title, nextEpisodeId,
     const v = video.current;
     if (!v || !wantsPlay.current) return;
     void v.play().catch(reason => {
-      if (reason?.name === "AbortError" || !v.paused) return;
+      const name = reason?.name;
+      if (name === "AbortError" || !v.paused) return;
       setLoading(false);
       setPaused(true);
       wantsPlay.current = false;
-      if (reason?.name === "NotSupportedError") setError(true);
+      if (autoPlay.current && name === "NotAllowedError") return;
+      setError(true);
+      setErrorDetail(`${sourceKind.current} · ${name ?? "play-error"}`);
     });
   }
 
-  function start() {
+  function start(manual = true) {
     const v = video.current;
     if (!v || !videoUrl) return;
     source.current?.();
     setActive(true);
     setError(false);
+    setErrorDetail("");
     setLoading(true);
     setEnded(false);
     setTime(0);
@@ -173,16 +180,21 @@ export default function VideoPlayer({ videoUrl, thumbnail, title, nextEpisodeId,
     setRanges([]);
     wantsPlay.current = true;
     attaching.current = true;
+    autoPlay.current = !manual;
     setPaused(false);
-    source.current = attachSource(v, videoUrl, () => {
+    source.current = attachSource(v, videoUrl, kind => {
+      sourceKind.current = kind;
       attaching.current = false;
       play();
-    }, () => {
+    }, detail => {
       attaching.current = false;
-      setPaused(true);
-      setLoading(false);
-      setError(true);
       wantsPlay.current = false;
+      source.current = null;
+      setLoading(false);
+      setPaused(true);
+      if (autoPlay.current && detail.includes("NotAllowedError")) return;
+      setError(true);
+      setErrorDetail(detail);
     });
   }
 
@@ -201,6 +213,7 @@ export default function VideoPlayer({ videoUrl, thumbnail, title, nextEpisodeId,
   function toggle() {
     const v = video.current;
     if (!v) return;
+    autoPlay.current = false;
     if (!source.current || error) return start();
     if (attaching.current) return pause();
     if (ended) seek(0);
@@ -252,7 +265,7 @@ export default function VideoPlayer({ videoUrl, thumbnail, title, nextEpisodeId,
     if (url.searchParams.get("autoplay") === "1") {
       url.searchParams.delete("autoplay");
       window.history.replaceState(window.history.state, "", url);
-      start();
+      start(false);
     }
   });
 
@@ -344,7 +357,8 @@ export default function VideoPlayer({ videoUrl, thumbnail, title, nextEpisodeId,
         <div onClick={stop} className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/85 px-2 pb-[72px] text-center text-xs tabular-nums sm:gap-2 sm:pb-24 sm:text-base md:gap-3">
           {error ? <>
             <p>Nie udało się odtworzyć filmu.</p>
-            <button className={primary} onClick={start}>Spróbuj ponownie</button>
+            {errorDetail && <p className="text-xs text-sh-muted tabular-nums">{errorDetail}</p>}
+            <button className={primary} onClick={() => start()}>Spróbuj ponownie</button>
           </> : seconds > 0 ? <>
             <div className="relative hidden size-12 shrink-0 place-items-center text-lg font-medium sm:grid md:size-20 md:text-3xl">
               <svg className="absolute inset-0 size-full motion-reduce:hidden -rotate-90" viewBox="0 0 64 64" fill="none" strokeWidth="4">
